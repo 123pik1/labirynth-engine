@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use rand::RngExt;
 use shared::Tile;
 
@@ -23,7 +25,7 @@ impl LabirynthEngine {
         }
     }
 
-    fn cut_map(&mut self) {
+    fn cut_labirynth(&mut self) {
         let probability_border: u8 = 50;
         let mut rng = rand::rng();
 
@@ -66,5 +68,54 @@ impl LabirynthEngine {
 
     fn calculate_index(&self, x: u32, y: u32) -> usize {
         (x + y * self.width) as usize
+    }
+
+    /// Translates index to cords
+    fn index_to_cords(&self, index: usize) -> (u32, u32) {
+        let y = index as u32 / self.width;
+        let x = index as u32 % self.width;
+        (x, y)
+    }
+
+    /// Checks if specific indexes are connected by dfs
+    fn is_connected(&mut self, starting_point: usize, end_point: usize) -> (bool, HashSet<usize>) {
+        let mut stack = Vec::new();
+
+        let mut visited = HashSet::new();
+
+        stack.push(starting_point);
+
+        while let Some(current_node) = stack.pop() {
+            if current_node == end_point {
+                return (true, visited);
+            }
+            if visited.contains(&current_node) {
+                continue;
+            }
+            visited.insert(current_node);
+
+            let tile = &self.tiles[current_node];
+
+            let (x, y) = self.index_to_cords(current_node);
+
+            // Checks all directions
+
+            if tile.up && y > 0 {
+                stack.push(self.calculate_index(x, y - 1));
+            }
+
+            if tile.down && y < self.height - 1 {
+                stack.push(self.calculate_index(x, y + 1));
+            }
+
+            if tile.left && x > 0 {
+                stack.push(self.calculate_index(x - 1, y));
+            }
+
+            if tile.right && x < self.width - 1 {
+                stack.push(self.calculate_index(x + 1, y));
+            }
+        }
+        (false, visited)
     }
 }
