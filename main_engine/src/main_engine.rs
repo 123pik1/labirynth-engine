@@ -1,4 +1,4 @@
-use shared::{Command, GameState, LabirynthPhase, Team};
+use shared::{Command, GameState, LabirynthPhase, SceneView, Team};
 
 pub struct MainEngine {
     player_team: Team,
@@ -23,5 +23,9 @@ impl MainEngine {
             Command::Pause => self.is_paused = !self.is_paused,
             _ => {}
         }
+    }
+
+    pub fn get_scene_view(&self) -> SceneView {
+        SceneView::Town {}
     }
 }

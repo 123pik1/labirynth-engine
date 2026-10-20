@@ -13,6 +13,9 @@ version = "0.1.0"
 [[package]]
 name = "labirynth_engine"
 version = "0.1.0"
+dependencies = [
+ "shared",
+]
 
 [[package]]
 name = "main_engine"
