@@ -14,3 +14,12 @@ members = [
 
 [workspace.dependencies]
 shared = {path= "shared"}
+main_engine = { path = "main_engine" }
+labirynth_engine = { path = "labirynth_engine" }
+fight_engine = { path = "fight_engine" }
+trap_engine = { path = "trap_engine" }
+town_engine = { path = "town_engine" }
+hud_logic = { path = "hud_logic" }
+pause_logic = { path = "pause_logic" }
+
+serde = "1.0.229"
