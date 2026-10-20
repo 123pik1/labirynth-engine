@@ -31,5 +31,6 @@ pub struct Item {
     pub id: String,
     pub name: String,
     pub gold_value: u32,
+    pub weight: u64,
     pub kind: ItemKind,
 }
