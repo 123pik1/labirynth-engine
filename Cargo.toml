@@ -1,0 +1,16 @@
+[workspace]
+resolver = "2"
+members = [
+    "shared",
+    "main_engine",
+    "labirynth_engine",
+    "fight_engine",
+    "trap_engine",
+    "town_engine",
+    "hud_logic",
+    "pause_logic",
+    "ui",
+]
+
+[workspace.dependencies]
+shared = {path= "shared"}
