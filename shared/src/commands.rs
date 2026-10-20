@@ -1,3 +1,6 @@
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, PartialEq, Eq, Clone, Copy, Deserialize, Serialize)]
 pub enum Direction {
     Up,
     Down,
@@ -5,6 +8,7 @@ pub enum Direction {
     Right,
 }
 
+#[derive(Debug, PartialEq, Eq, Clone, Copy, Deserialize, Serialize)]
 pub enum Command {
     Move(Direction),
 
