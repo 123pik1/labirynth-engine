@@ -1,0 +1,23 @@
+pub enum Direction {
+    Up,
+    Down,
+    Left,
+    Right,
+}
+
+pub enum Command {
+    Move(Direction),
+
+    // Pause or unpause
+    Pause,
+    // Click on something not on button - but sth in a grid
+    Click(u16, u16),
+    RightClick(u16, u16),
+    Interact,
+    Confirm,
+    Cancel,
+    Wait,
+    Defend,
+    // Id of spell
+    CastSpell(u16),
+}
