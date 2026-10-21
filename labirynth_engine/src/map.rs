@@ -6,13 +6,13 @@ use shared::{
     Tile,
 };
 
-use crate::tile_function::HasWalls;
+use crate::{position::Position, tile_function::HasWalls};
 
 pub(crate) struct Map {
     tiles: Vec<Tile>,
     width: u32,
     height: u32,
-    start_position: Positon,
+    start_position: Position,
 }
 
 impl Map {
