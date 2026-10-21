@@ -6,6 +6,8 @@ use shared::{
     Tile,
 };
 
+use crate::tile_function::HasWalls;
+
 pub struct LabirynthEngine {
     tiles: Vec<Tile>,
     width: u32,
@@ -82,7 +84,41 @@ impl LabirynthEngine {
         (x, y)
     }
 
-    fn correct_labirynth(&mut self) {}
+    fn correct_labirynth(&mut self) {
+        let (mut connected, mut visited) =
+            self.is_connected(0, (self.width as usize - 1) * (self.height as usize - 1));
+        let mut rng = rand::rng();
+        let mut visited_and_edited: HashSet<usize> = HashSet::new();
+        // TODO: maybe add some max iterations
+        while !connected {
+            let mut valid_visited: Vec<usize> = visited
+                .iter()
+                .copied()
+                .filter(|id| !visited_and_edited.contains(id))
+                .collect();
+
+            if valid_visited.is_empty() {
+                visited_and_edited.clear();
+                valid_visited = visited.iter().copied().collect();
+            }
+
+            let random_index = rng.random_range(0..valid_visited.len());
+            let index_of_visited = valid_visited[random_index];
+
+            let (x, y) = self.index_to_cords(index_of_visited);
+
+            let tile = &mut self.tiles[index_of_visited];
+            let direction_to_break = tile.choose_wall_to_break();
+
+            if direction_to_break != None {
+                self.delete_wall(x, y, direction_to_break.unwrap());
+                visited_and_edited.insert(index_of_visited);
+            }
+
+            (connected, visited) =
+                self.is_connected(0, (self.width as usize - 1) * (self.height as usize - 1));
+        }
+    }
 
     fn delete_wall(&mut self, x: u32, y: u32, dir: Direction) {
         let index_of_visited = self.calculate_index(x, y);
