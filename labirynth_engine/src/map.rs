@@ -9,6 +9,7 @@ use shared::{
 use crate::{position::Position, tile_function::HasWalls};
 
 pub(crate) struct Map {
+    pub(crate) team_position: Position,
     pub(crate) tiles: Vec<Tile>,
     pub(crate) width: u32,
     pub(crate) height: u32,
@@ -18,6 +19,7 @@ pub(crate) struct Map {
 impl Map {
     pub fn new(width: u32, height: u32) -> Self {
         Self {
+            team_position: Position::default(),
             tiles: Vec::with_capacity((width * height) as usize),
             width,
             height,
@@ -25,6 +27,17 @@ impl Map {
         }
     }
 
+    pub fn is_move_possible(&self, dir: Direction) -> bool {
+        let curr_tile = self.tiles[self.calculate_index_with_postion(self.team_position)];
+        match dir {
+            Direction::Down => curr_tile.down,
+            Direction::Left => curr_tile.left,
+            Direction::Right => curr_tile.right,
+            Direction::Up => curr_tile.up,
+        }
+    }
+
+    /// Generates map - it does not return anything
     pub fn generate_map(&mut self) {
         self.init_map();
         self.cut_labirynth();
@@ -78,6 +91,10 @@ impl Map {
                 }
             }
         }
+    }
+
+    fn calculate_index_with_postion(&self, pos: Position) -> usize {
+        self.calculate_index(pos.x, pos.y)
     }
 
     /// Calculates index in one layer vector based on 2 values

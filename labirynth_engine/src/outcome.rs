@@ -1,8 +1,9 @@
-pub enum StepOutcome {
-    Moved { new_pos: (u32, u32) },
+pub enum Outcome {
+    Moved,
     IllegalMove,
     Trap,
     Encounter,
     TrapAndEncounter,
-    ExitReached,
+    Exit,
+    CommandUknown,
 }
