@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::{creature::Creature, item::Item};
+use crate::{Positon, creature::Creature, item::Item};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub struct Team {
@@ -8,6 +8,7 @@ pub struct Team {
     pub inventory: Vec<Item>,
     pub gold: u32,
     pub max_inventory_size: u64,
+    pub labirynth_position: Positon,
 }
 
 impl Team {
@@ -17,6 +18,7 @@ impl Team {
             inventory: Vec::new(),
             gold: starting_gold,
             max_inventory_size,
+            labirynth_position: Positon::default(),
         }
     }
 }
