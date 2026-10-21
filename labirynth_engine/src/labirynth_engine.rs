@@ -23,6 +23,10 @@ impl LabirynthEngine {
         let curr_map = &mut self.maps[self.current_map_id];
         match command {
             Command::Move(dir) => curr_map.move_team(dir),
+            Command::EnterLabirynth(id) => {
+                self.current_map_id = id as usize;
+                self.maps[self.current_map_id].enter_labirynth()
+            }
             _ => Outcome::CommandUknown,
         }
     }

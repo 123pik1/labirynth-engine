@@ -35,6 +35,11 @@ impl Map {
         }
     }
 
+    pub fn enter_labirynth(&mut self) -> Outcome {
+        self.team_position = self.start_position;
+        Outcome::Entered
+    }
+
     pub fn move_team(&mut self, dir: Direction) -> Outcome {
         if !self.is_move_possible(dir) {
             return Outcome::IllegalMove;
@@ -67,7 +72,12 @@ impl Map {
         rng.random_range(0..=100) <= self.difficulty.get_probability_of_encounter()
     }
 
+    /// Calculates for current team position
     fn is_trap(&self) -> bool {
+        if self.tiles[self.calculate_index_with_postion(self.team_position)].visited {
+            return false;
+        }
+
         let mut rng = rand::rng();
         rng.random_range(0..=100) <= self.difficulty.get_probability_of_trap()
     }

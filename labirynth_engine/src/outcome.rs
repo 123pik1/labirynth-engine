@@ -5,5 +5,6 @@ pub enum Outcome {
     Encounter,
     TrapAndEncounter,
     Exit,
+    Entered,
     CommandUknown,
 }

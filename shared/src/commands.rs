@@ -24,4 +24,6 @@ pub enum Command {
     Defend,
     // Id of spell
     CastSpell(u16),
+    // Labirynth id
+    EnterLabirynth(u16),
 }
