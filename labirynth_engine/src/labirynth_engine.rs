@@ -1,7 +1,10 @@
 use std::collections::HashSet;
 
 use rand::RngExt;
-use shared::Tile;
+use shared::{
+    Direction::{self},
+    Tile,
+};
 
 pub struct LabirynthEngine {
     tiles: Vec<Tile>,
@@ -25,6 +28,7 @@ impl LabirynthEngine {
         }
     }
 
+    /// Removes some possible connections between tiles
     fn cut_labirynth(&mut self) {
         let probability_border: u8 = 50;
         let mut rng = rand::rng();
@@ -66,6 +70,7 @@ impl LabirynthEngine {
         }
     }
 
+    /// Calculates index in one layer vector based on 2 values
     fn calculate_index(&self, x: u32, y: u32) -> usize {
         (x + y * self.width) as usize
     }
@@ -75,6 +80,42 @@ impl LabirynthEngine {
         let y = index as u32 / self.width;
         let x = index as u32 % self.width;
         (x, y)
+    }
+
+    fn correct_labirynth(&mut self) {}
+
+    fn delete_wall(&mut self, x: u32, y: u32, dir: Direction) {
+        let index_of_visited = self.calculate_index(x, y);
+        match dir {
+            Direction::Up => {
+                if y > 0 {
+                    let sec_tile_id = self.calculate_index(x, y - 1);
+                    self.tiles[sec_tile_id].down = true;
+                    self.tiles[index_of_visited].up = true;
+                }
+            }
+            Direction::Down => {
+                if y < self.height - 1 {
+                    let sec_tile_id = self.calculate_index(x, y + 1);
+                    self.tiles[index_of_visited].down = true;
+                    self.tiles[sec_tile_id].up = true;
+                }
+            }
+            Direction::Left => {
+                if x > 0 {
+                    let sec_tile_id = self.calculate_index(x - 1, y);
+                    self.tiles[index_of_visited].left = true;
+                    self.tiles[sec_tile_id].right = true;
+                }
+            }
+            Direction::Right => {
+                if x < self.width - 1 {
+                    let sec_tile_id = self.calculate_index(x + 1, y);
+                    self.tiles[index_of_visited].right = true;
+                    self.tiles[sec_tile_id].left = true;
+                }
+            }
+        };
     }
 
     /// Checks if specific indexes are connected by dfs
