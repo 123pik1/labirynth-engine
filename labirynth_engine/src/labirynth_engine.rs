@@ -23,6 +23,12 @@ impl LabirynthEngine {
         }
     }
 
+    pub fn generate_map(&mut self) {
+        self.init_map();
+        self.cut_labirynth();
+        self.correct_labirynth();
+    }
+
     /// Fills map iwth defaults Tiles
     fn init_map(&mut self) {
         for _ in 0..self.height * self.width {

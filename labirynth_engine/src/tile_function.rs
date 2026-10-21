@@ -1,3 +1,4 @@
+use rand::RngExt;
 use shared::{Direction, Tile};
 
 pub(crate) trait HasWalls {
