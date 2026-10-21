@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::{Positon, creature::Creature, item::Item};
+use crate::{creature::Creature, item::Item};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub struct Team {

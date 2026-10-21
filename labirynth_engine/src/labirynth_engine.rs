@@ -1,44 +1,29 @@
-use std::collections::HashSet;
+use shared::{Command, Difficulty, SceneView};
 
-use rand::RngExt;
-use shared::{
-    Command, Difficulty,
-    Direction::{self},
-    SceneView, Tile,
-};
-
-use crate::{map::Map, outcome::Outcome, position::Position, tile_function::HasWalls};
+use crate::{map::Map, outcome::Outcome};
 
 /// This engine does not know if other engine should be called
 pub struct LabirynthEngine {
     maps: Vec<Map>,
     current_map_id: usize,
-    difficulty: Difficulty,
 }
 
 impl LabirynthEngine {
     pub fn init(difficulty: Difficulty) -> Self {
-        let mut map = Map::new(50, 50);
+        let mut map = Map::new(50, 50, difficulty);
         map.generate_map();
-        let mut maps = vec![map];
+        let maps = vec![map];
         Self {
             maps,
             current_map_id: 0,
-            difficulty,
         }
     }
 
     pub fn make_action(&mut self, command: Command) -> Outcome {
         let curr_map = &mut self.maps[self.current_map_id];
         match command {
-            Command::Move(dir) => {if curr_map.is_move_possible(dir) {
-                    return Outcome::IllegalMove;
-                }
-
-                return Outcome::Moved;
-            },
-            _ => Outcome::CommandUknown
-            }
+            Command::Move(dir) => curr_map.move_team(dir),
+            _ => Outcome::CommandUknown,
         }
     }
 

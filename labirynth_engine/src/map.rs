@@ -1,12 +1,18 @@
 use std::collections::HashSet;
 
-use rand::RngExt;
+use rand::{RngExt, rng};
 use shared::{
+    Difficulty,
     Direction::{self},
     Tile,
 };
 
-use crate::{position::Position, tile_function::HasWalls};
+use crate::{
+    Outcome::{self, IllegalMove, Moved},
+    difficulty_calculations::ProbabilityAffector,
+    position::Position,
+    tile_function::HasWalls,
+};
 
 pub(crate) struct Map {
     pub(crate) team_position: Position,
@@ -14,21 +20,60 @@ pub(crate) struct Map {
     pub(crate) width: u32,
     pub(crate) height: u32,
     pub(crate) start_position: Position,
+    pub(crate) difficulty: Difficulty,
 }
 
 impl Map {
-    pub fn new(width: u32, height: u32) -> Self {
+    pub fn new(width: u32, height: u32, difficulty: Difficulty) -> Self {
         Self {
             team_position: Position::default(),
             tiles: Vec::with_capacity((width * height) as usize),
             width,
             height,
-            start_position: Positon::default(),
+            start_position: Position::default(),
+            difficulty,
         }
     }
 
-    pub fn is_move_possible(&self, dir: Direction) -> bool {
-        let curr_tile = self.tiles[self.calculate_index_with_postion(self.team_position)];
+    pub fn move_team(&mut self, dir: Direction) -> Outcome {
+        if !self.is_move_possible(dir) {
+            return Outcome::IllegalMove;
+        }
+        match dir {
+            Direction::Up => self.team_position.y -= 1,
+            Direction::Down => self.team_position.y += 1,
+            Direction::Right => self.team_position.x += 1,
+            Direction::Left => self.team_position.x -= 1,
+        };
+        let is_enemy = self.is_enemy();
+        let is_trap = self.is_trap();
+
+        if is_enemy && is_trap {
+            return Outcome::TrapAndEncounter;
+        }
+        if is_trap {
+            return Outcome::Trap;
+        }
+        if is_enemy {
+            return Outcome::Encounter;
+        }
+
+        Outcome::Moved
+    }
+
+    /// Calculates for current team position
+    fn is_enemy(&self) -> bool {
+        let mut rng = rand::rng();
+        rng.random_range(0..=100) <= self.difficulty.get_probability_of_encounter()
+    }
+
+    fn is_trap(&self) -> bool {
+        let mut rng = rand::rng();
+        rng.random_range(0..=100) <= self.difficulty.get_probability_of_trap()
+    }
+
+    fn is_move_possible(&self, dir: Direction) -> bool {
+        let curr_tile = &self.tiles[self.calculate_index_with_postion(self.team_position)];
         match dir {
             Direction::Down => curr_tile.down,
             Direction::Left => curr_tile.left,
