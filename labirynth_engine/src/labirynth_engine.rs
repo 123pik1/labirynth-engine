@@ -4,7 +4,7 @@ use rand::RngExt;
 use shared::{
     Difficulty,
     Direction::{self},
-    Tile,
+    SceneView, Tile,
 };
 
 use crate::{map::Map, position::Position, tile_function::HasWalls};
@@ -25,6 +25,15 @@ impl LabirynthEngine {
             team_position: Position::default(),
             maps: maps,
             current_map_id: 0,
+        }
+    }
+
+    pub fn get_scene_view(&self) -> SceneView<'_> {
+        SceneView::Labirynth {
+            tiles: &self.maps[self.current_map_id].tiles,
+            width: self.maps[self.current_map_id].width,
+            height: self.maps[self.current_map_id].height,
+            player_pos: (self.team_position.x, self.team_position.y),
         }
     }
 }

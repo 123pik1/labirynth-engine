@@ -9,10 +9,10 @@ use shared::{
 use crate::{position::Position, tile_function::HasWalls};
 
 pub(crate) struct Map {
-    tiles: Vec<Tile>,
-    width: u32,
-    height: u32,
-    start_position: Position,
+    pub(crate) tiles: Vec<Tile>,
+    pub(crate) width: u32,
+    pub(crate) height: u32,
+    pub(crate) start_position: Position,
 }
 
 impl Map {
