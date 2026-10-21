@@ -1,0 +1,206 @@
+use std::collections::HashSet;
+
+use rand::RngExt;
+use shared::{
+    Direction::{self},
+    Tile,
+};
+
+use crate::tile_function::HasWalls;
+
+pub(crate) struct Map {
+    tiles: Vec<Tile>,
+    width: u32,
+    height: u32,
+    start_position: Positon,
+}
+
+impl Map {
+    pub fn new(width: u32, height: u32) -> Self {
+        Self {
+            tiles: Vec::with_capacity((width * height) as usize),
+            width,
+            height,
+            start_position: Positon::default(),
+        }
+    }
+
+    pub fn generate_map(&mut self) {
+        self.init_map();
+        self.cut_labirynth();
+        self.correct_labirynth();
+    }
+
+    /// Fills map iwth defaults Tiles
+    fn init_map(&mut self) {
+        for _ in 0..self.height * self.width {
+            self.tiles.push(Tile::default());
+        }
+    }
+
+    /// Removes some possible connections between tiles
+    fn cut_labirynth(&mut self) {
+        let probability_border: u8 = 50;
+        let mut rng = rand::rng();
+
+        let base_position: u32 = 0;
+
+        for x in 0..self.width {
+            self.tiles[(base_position + x) as usize].up = false;
+            self.tiles[(base_position + (self.height - 1) * self.width + x) as usize].down = false;
+        }
+
+        for y in 0..self.height {
+            self.tiles[(base_position + y * self.width + self.width - 1) as usize].right = false;
+            self.tiles[(base_position + y * self.width) as usize].left = false;
+        }
+
+        // Randomly delete ways
+        for y in 0..self.height {
+            for x in 0..self.width {
+                // This tile, right and down neighbour
+                let main_index = self.calculate_index(x, y);
+                let right_index = self.calculate_index(x + 1, y);
+                let down_index = self.calculate_index(x, y + 1);
+
+                // Random chance of changing it
+                let right_change: u8 = rng.random_range(0..=100);
+                let down_change: u8 = rng.random_range(0..=100);
+
+                if right_change <= probability_border && x < self.width - 1 {
+                    self.tiles[main_index].right = false;
+                    self.tiles[right_index].left = false;
+                }
+
+                if down_change <= probability_border && y < self.height - 1 {
+                    self.tiles[main_index].down = false;
+                    self.tiles[down_index].up = false;
+                }
+            }
+        }
+    }
+
+    /// Calculates index in one layer vector based on 2 values
+    fn calculate_index(&self, x: u32, y: u32) -> usize {
+        (x + y * self.width) as usize
+    }
+
+    /// Translates index to cords
+    fn index_to_cords(&self, index: usize) -> (u32, u32) {
+        let y = index as u32 / self.width;
+        let x = index as u32 % self.width;
+        (x, y)
+    }
+
+    fn correct_labirynth(&mut self) {
+        let (mut connected, mut visited) =
+            self.is_connected(0, (self.width as usize - 1) * (self.height as usize - 1));
+        let mut rng = rand::rng();
+        let mut visited_and_edited: HashSet<usize> = HashSet::new();
+        // TODO: maybe add some max iterations
+        while !connected {
+            let mut valid_visited: Vec<usize> = visited
+                .iter()
+                .copied()
+                .filter(|id| !visited_and_edited.contains(id))
+                .collect();
+
+            if valid_visited.is_empty() {
+                visited_and_edited.clear();
+                valid_visited = visited.iter().copied().collect();
+            }
+
+            let random_index = rng.random_range(0..valid_visited.len());
+            let index_of_visited = valid_visited[random_index];
+
+            let (x, y) = self.index_to_cords(index_of_visited);
+
+            let tile = &mut self.tiles[index_of_visited];
+            let direction_to_break = tile.choose_wall_to_break();
+
+            if direction_to_break != None {
+                self.delete_wall(x, y, direction_to_break.unwrap());
+                visited_and_edited.insert(index_of_visited);
+            }
+
+            (connected, visited) =
+                self.is_connected(0, (self.width as usize - 1) * (self.height as usize - 1));
+        }
+    }
+
+    fn delete_wall(&mut self, x: u32, y: u32, dir: Direction) {
+        let index_of_visited = self.calculate_index(x, y);
+        match dir {
+            Direction::Up => {
+                if y > 0 {
+                    let sec_tile_id = self.calculate_index(x, y - 1);
+                    self.tiles[sec_tile_id].down = true;
+                    self.tiles[index_of_visited].up = true;
+                }
+            }
+            Direction::Down => {
+                if y < self.height - 1 {
+                    let sec_tile_id = self.calculate_index(x, y + 1);
+                    self.tiles[index_of_visited].down = true;
+                    self.tiles[sec_tile_id].up = true;
+                }
+            }
+            Direction::Left => {
+                if x > 0 {
+                    let sec_tile_id = self.calculate_index(x - 1, y);
+                    self.tiles[index_of_visited].left = true;
+                    self.tiles[sec_tile_id].right = true;
+                }
+            }
+            Direction::Right => {
+                if x < self.width - 1 {
+                    let sec_tile_id = self.calculate_index(x + 1, y);
+                    self.tiles[index_of_visited].right = true;
+                    self.tiles[sec_tile_id].left = true;
+                }
+            }
+        };
+    }
+
+    /// Checks if specific indexes are connected by dfs
+    fn is_connected(&mut self, starting_point: usize, end_point: usize) -> (bool, HashSet<usize>) {
+        let mut stack = Vec::new();
+
+        let mut visited = HashSet::new();
+
+        stack.push(starting_point);
+
+        while let Some(current_node) = stack.pop() {
+            if current_node == end_point {
+                return (true, visited);
+            }
+            if visited.contains(&current_node) {
+                continue;
+            }
+            visited.insert(current_node);
+
+            let tile = &self.tiles[current_node];
+
+            let (x, y) = self.index_to_cords(current_node);
+
+            // Checks all directions
+
+            if tile.up && y > 0 {
+                stack.push(self.calculate_index(x, y - 1));
+            }
+
+            if tile.down && y < self.height - 1 {
+                stack.push(self.calculate_index(x, y + 1));
+            }
+
+            if tile.left && x > 0 {
+                stack.push(self.calculate_index(x - 1, y));
+            }
+
+            if tile.right && x < self.width - 1 {
+                stack.push(self.calculate_index(x + 1, y));
+            }
+        }
+        (false, visited)
+    }
+}
