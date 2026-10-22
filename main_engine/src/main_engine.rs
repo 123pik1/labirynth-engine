@@ -17,7 +17,7 @@ impl Default for MainEngine {
 }
 
 impl MainEngine {
-    pub fn process_commant(&mut self, cmd: Command) {
+    pub fn process_command(&mut self, cmd: Command) {
         #[allow(clippy::single_match)]
         match cmd {
             Command::Pause => self.is_paused = !self.is_paused,
