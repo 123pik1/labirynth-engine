@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use rand::{RngExt, rng};
+use rand::RngExt;
 use shared::{
     Difficulty,
     Direction::{self},
@@ -8,7 +8,7 @@ use shared::{
 };
 
 use crate::{
-    Outcome::{self, IllegalMove, Moved},
+    Outcome,
     difficulty_calculations::ProbabilityAffector,
     position::Position,
     tile_function::HasWalls,
