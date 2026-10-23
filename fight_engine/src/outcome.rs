@@ -13,4 +13,6 @@ pub enum Outcome {
     OpponentKilled,
     OpponentCastedSpell,
     AllTeamDied,
+    // General info
+    FightStarted,
 }

@@ -1,3 +1,4 @@
+pub mod board_tile_state;
 pub mod commands;
 pub mod creature;
 pub mod difficulty;

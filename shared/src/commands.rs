@@ -26,4 +26,7 @@ pub enum Command {
     CastSpell(u16),
     // Labirynth id
     EnterLabirynth(u16),
+
+    // initiate fight
+    EnterFight,
 }

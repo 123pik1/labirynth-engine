@@ -106,6 +106,9 @@ dependencies = [
 [[package]]
 name = "fight_engine"
 version = "0.1.0"
+dependencies = [
+ "shared",
+]
 
 [[package]]
 name = "flate2"

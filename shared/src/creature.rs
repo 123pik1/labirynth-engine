@@ -17,7 +17,7 @@ pub struct TrapSkills {
     pub perception: u8,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub struct Creature {
     pub id: u64,
     pub name: String,
@@ -26,6 +26,7 @@ pub struct Creature {
     pub combat: CombatStats,
     pub trap_skills: TrapSkills,
     pub equipped_weapon: Option<Item>,
+    pub equipped_ranged_weapon: Option<Item>,
     pub equipped_armor: Option<Item>,
 }
 
