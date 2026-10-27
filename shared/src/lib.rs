@@ -9,7 +9,7 @@ pub mod team;
 pub mod view;
 
 pub use commands::{Command, Direction};
-pub use creature::{CombatStats, Creature, TrapSkills};
+pub use creature::{CombatStats, Creature, RoleInTeam, TrapSkills};
 pub use difficulty::Difficulty;
 pub use game_state::{GameState, LabirynthPhase, TownPhase, TrapPhase};
 pub use item::{ArmorStats, ConsumableEffect, Item, ItemKind, WeaponStats};

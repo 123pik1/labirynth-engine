@@ -1,7 +1,7 @@
-use macroquad::prelude::*;
-use shared::{Command, Direction, Tile, TileKind};
 use crate::theme::*;
 use crate::widgets::{button, draw_panel};
+use macroquad::prelude::*;
+use shared::{Command, Direction, Tile, TileKind};
 
 pub struct LabirynthUIState {
     pub zoom: f32,
@@ -62,14 +62,21 @@ pub fn render_labirynth(
             let py = offset_y + y as f32 * tile_size;
 
             // Cull tiles outside viewport
-            if px + tile_size < 0.0 || px > view_w || py + tile_size < view_top || py > view_bottom {
+            if px + tile_size < 0.0 || px > view_w || py + tile_size < view_top || py > view_bottom
+            {
                 continue;
             }
 
             // Floor rendering
             match tile.kind {
                 TileKind::Undiscovered => {
-                    draw_rectangle(px, py, tile_size, tile_size, Color::new(0.04, 0.04, 0.05, 1.0));
+                    draw_rectangle(
+                        px,
+                        py,
+                        tile_size,
+                        tile_size,
+                        Color::new(0.04, 0.04, 0.05, 1.0),
+                    );
                 }
                 TileKind::Corridor(_) => {
                     let floor_col = if tile.visited {
@@ -78,7 +85,14 @@ pub fn render_labirynth(
                         Color::new(0.12, 0.13, 0.16, 1.0)
                     };
                     draw_rectangle(px, py, tile_size, tile_size, floor_col);
-                    draw_rectangle_lines(px, py, tile_size, tile_size, 1.0, Color::new(0.15, 0.16, 0.20, 0.6));
+                    draw_rectangle_lines(
+                        px,
+                        py,
+                        tile_size,
+                        tile_size,
+                        1.0,
+                        Color::new(0.15, 0.16, 0.20, 0.6),
+                    );
                 }
                 TileKind::Chamber(_) => {
                     let chamber_col = if tile.visited {
@@ -88,7 +102,14 @@ pub fn render_labirynth(
                     };
                     draw_rectangle(px, py, tile_size, tile_size, chamber_col);
                     // Chamber stone tile pattern
-                    draw_rectangle_lines(px + 4.0, py + 4.0, tile_size - 8.0, tile_size - 8.0, 1.0, Color::new(0.32, 0.35, 0.42, 0.7));
+                    draw_rectangle_lines(
+                        px + 4.0,
+                        py + 4.0,
+                        tile_size - 8.0,
+                        tile_size - 8.0,
+                        1.0,
+                        Color::new(0.32, 0.35, 0.42, 0.7),
+                    );
                 }
             }
 
@@ -100,13 +121,27 @@ pub fn render_labirynth(
                 draw_line(px, py, px + tile_size, py, wall_thickness, wall_color);
             }
             if !tile.down {
-                draw_line(px, py + tile_size, px + tile_size, py + tile_size, wall_thickness, wall_color);
+                draw_line(
+                    px,
+                    py + tile_size,
+                    px + tile_size,
+                    py + tile_size,
+                    wall_thickness,
+                    wall_color,
+                );
             }
             if !tile.left {
                 draw_line(px, py, px, py + tile_size, wall_thickness, wall_color);
             }
             if !tile.right {
-                draw_line(px + tile_size, py, px + tile_size, py + tile_size, wall_thickness, wall_color);
+                draw_line(
+                    px + tile_size,
+                    py,
+                    px + tile_size,
+                    py + tile_size,
+                    wall_thickness,
+                    wall_color,
+                );
             }
         }
     }
@@ -117,7 +152,12 @@ pub fn render_labirynth(
     let pulse = (get_time() as f32 * 4.0).sin() * 2.0;
 
     // Glowing aura
-    draw_circle(p_center_x, p_center_y, tile_size / 2.8 + pulse, Color::new(0.2, 0.6, 0.9, 0.3));
+    draw_circle(
+        p_center_x,
+        p_center_y,
+        tile_size / 2.8 + pulse,
+        Color::new(0.2, 0.6, 0.9, 0.3),
+    );
     // Core token
     draw_circle(p_center_x, p_center_y, tile_size / 3.2, ACCENT_BLUE);
     draw_circle_lines(p_center_x, p_center_y, tile_size / 3.2, 2.0, WHITE);
@@ -141,7 +181,14 @@ pub fn render_labirynth(
     let mm_size = 130.0;
     let mm_x = sw - mm_size - 18.0;
     let mm_y = view_top + 14.0;
-    draw_panel(mm_x, mm_y, mm_size, mm_size, Color::new(0.08, 0.09, 0.12, 0.88), BORDER_GOLD);
+    draw_panel(
+        mm_x,
+        mm_y,
+        mm_size,
+        mm_size,
+        Color::new(0.08, 0.09, 0.12, 0.88),
+        BORDER_GOLD,
+    );
     draw_text("MINIMAP", mm_x + 8.0, mm_y + 16.0, 13.0, TEXT_GOLD);
 
     if width > 0 && height > 0 {
@@ -164,25 +211,72 @@ pub fn render_labirynth(
     }
 
     // Coordinates and Info Overlay Panel (Top-left)
-    draw_panel(18.0, view_top + 14.0, 190.0, 48.0, Color::new(0.08, 0.09, 0.12, 0.88), BORDER_DARK);
-    draw_text(&format!("Pos: ({}, {})", player_pos.0, player_pos.1), 28.0, view_top + 34.0, 15.0, TEXT_PRIMARY);
-    draw_text("Mode: Exploration", 28.0, view_top + 52.0, 13.0, TEXT_SECONDARY);
+    draw_panel(
+        18.0,
+        view_top + 14.0,
+        190.0,
+        48.0,
+        Color::new(0.08, 0.09, 0.12, 0.88),
+        BORDER_DARK,
+    );
+    draw_text(
+        &format!("Pos: ({}, {})", player_pos.0, player_pos.1),
+        28.0,
+        view_top + 34.0,
+        15.0,
+        TEXT_PRIMARY,
+    );
+    draw_text(
+        "Mode: Exploration",
+        28.0,
+        view_top + 52.0,
+        13.0,
+        TEXT_SECONDARY,
+    );
 
     // On-screen Virtual D-Pad (Bottom-right)
     let dpad_cx = sw - 80.0;
     let dpad_cy = view_bottom - 75.0;
     let dpad_btn_size = 36.0;
 
-    if button(dpad_cx - dpad_btn_size / 2.0, dpad_cy - dpad_btn_size * 1.3, dpad_btn_size, dpad_btn_size, "▲", None) {
+    if button(
+        dpad_cx - dpad_btn_size / 2.0,
+        dpad_cy - dpad_btn_size * 1.3,
+        dpad_btn_size,
+        dpad_btn_size,
+        "▲",
+        None,
+    ) {
         command_to_send = Some(Command::Move(Direction::Up));
     }
-    if button(dpad_cx - dpad_btn_size / 2.0, dpad_cy + dpad_btn_size * 0.3, dpad_btn_size, dpad_btn_size, "▼", None) {
+    if button(
+        dpad_cx - dpad_btn_size / 2.0,
+        dpad_cy + dpad_btn_size * 0.3,
+        dpad_btn_size,
+        dpad_btn_size,
+        "▼",
+        None,
+    ) {
         command_to_send = Some(Command::Move(Direction::Down));
     }
-    if button(dpad_cx - dpad_btn_size * 1.3, dpad_cy - dpad_btn_size / 2.0, dpad_btn_size, dpad_btn_size, "◄", None) {
+    if button(
+        dpad_cx - dpad_btn_size * 1.3,
+        dpad_cy - dpad_btn_size / 2.0,
+        dpad_btn_size,
+        dpad_btn_size,
+        "◄",
+        None,
+    ) {
         command_to_send = Some(Command::Move(Direction::Left));
     }
-    if button(dpad_cx + dpad_btn_size * 0.3, dpad_cy - dpad_btn_size / 2.0, dpad_btn_size, dpad_btn_size, "►", None) {
+    if button(
+        dpad_cx + dpad_btn_size * 0.3,
+        dpad_cy - dpad_btn_size / 2.0,
+        dpad_btn_size,
+        dpad_btn_size,
+        "►",
+        None,
+    ) {
         command_to_send = Some(Command::Move(Direction::Right));
     }
 

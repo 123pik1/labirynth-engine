@@ -1,7 +1,7 @@
 use shared::{
-    labirynth_tiles::{Chamber, Corridor},
-    ArmorStats, CombatStats, ConsumableEffect, Creature, Item, ItemKind, Tile,
+    ArmorStats, CombatStats, ConsumableEffect, Creature, Item, ItemKind, RoleInTeam, Tile,
     TileKind, TrapSkills, WeaponStats,
+    labirynth_tiles::{Chamber, Corridor},
 };
 
 pub fn create_mock_team() -> Vec<Creature> {
@@ -33,6 +33,7 @@ pub fn create_mock_team() -> Vec<Creature> {
                     range: 1,
                 }),
             }),
+            equipped_ranged_weapon: None,
             equipped_armor: Some(Item {
                 id: "a1".to_string(),
                 name: "Plate Mail".to_string(),
@@ -40,6 +41,7 @@ pub fn create_mock_team() -> Vec<Creature> {
                 weight: 20,
                 kind: ItemKind::Armor(ArmorStats { defense: 10 }),
             }),
+            team_role: vec![RoleInTeam::Leader],
         },
         Creature {
             id: 2,
@@ -68,6 +70,7 @@ pub fn create_mock_team() -> Vec<Creature> {
                     range: 1,
                 }),
             }),
+            equipped_ranged_weapon: None,
             equipped_armor: Some(Item {
                 id: "a2".to_string(),
                 name: "Shadow Leather".to_string(),
@@ -75,6 +78,7 @@ pub fn create_mock_team() -> Vec<Creature> {
                 weight: 4,
                 kind: ItemKind::Armor(ArmorStats { defense: 4 }),
             }),
+            team_role: vec![RoleInTeam::default()],
         },
         Creature {
             id: 3,
@@ -103,6 +107,7 @@ pub fn create_mock_team() -> Vec<Creature> {
                     range: 4,
                 }),
             }),
+            equipped_ranged_weapon: None,
             equipped_armor: Some(Item {
                 id: "a3".to_string(),
                 name: "Robe of Insight".to_string(),
@@ -110,6 +115,7 @@ pub fn create_mock_team() -> Vec<Creature> {
                 weight: 2,
                 kind: ItemKind::Armor(ArmorStats { defense: 3 }),
             }),
+            team_role: vec![RoleInTeam::default()],
         },
         Creature {
             id: 4,
@@ -138,6 +144,7 @@ pub fn create_mock_team() -> Vec<Creature> {
                     range: 1,
                 }),
             }),
+            equipped_ranged_weapon: None,
             equipped_armor: Some(Item {
                 id: "a4".to_string(),
                 name: "Chainmail Vest".to_string(),
@@ -145,6 +152,7 @@ pub fn create_mock_team() -> Vec<Creature> {
                 weight: 12,
                 kind: ItemKind::Armor(ArmorStats { defense: 7 }),
             }),
+            team_role: vec![RoleInTeam::default()],
         },
     ]
 }
@@ -175,7 +183,9 @@ pub fn create_mock_enemies() -> Vec<Creature> {
                     range: 1,
                 }),
             }),
+            equipped_ranged_weapon: None,
             equipped_armor: None,
+            team_role: vec![],
         },
         Creature {
             id: 102,
@@ -201,7 +211,9 @@ pub fn create_mock_enemies() -> Vec<Creature> {
                     range: 1,
                 }),
             }),
+            equipped_ranged_weapon: None,
             equipped_armor: None,
+            team_role: vec![],
         },
         Creature {
             id: 103,
@@ -227,7 +239,9 @@ pub fn create_mock_enemies() -> Vec<Creature> {
                     range: 2,
                 }),
             }),
+            equipped_ranged_weapon: None,
             equipped_armor: None,
+            team_role: vec![],
         },
     ]
 }
@@ -279,13 +293,14 @@ pub fn create_mock_tiles(w: u32, h: u32) -> Vec<Tile> {
     let mut tiles = Vec::with_capacity((w * h) as usize);
     for y in 0..h {
         for x in 0..w {
-            let is_chamber = (x > 2 && x < 6 && y > 2 && y < 6) || (x > 8 && x < 12 && y > 4 && y < 8);
+            let is_chamber =
+                (x > 2 && x < 6 && y > 2 && y < 6) || (x > 8 && x < 12 && y > 4 && y < 8);
             let kind = if is_chamber {
                 TileKind::Chamber(Chamber {})
             } else {
                 TileKind::Corridor(Corridor {})
             };
-            
+
             // Open passage logic
             let up = y > 0 && ((x % 2 == 0) || is_chamber);
             let down = y < h - 1 && ((x % 2 == 0) || is_chamber);

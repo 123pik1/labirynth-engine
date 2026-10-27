@@ -1,7 +1,7 @@
-use macroquad::prelude::*;
-use shared::{game_state::FightPhase, Command, Creature, Item};
 use crate::theme::*;
 use crate::widgets::{button, draw_panel, draw_progress_bar, stat_badge};
+use macroquad::prelude::*;
+use shared::{Command, Creature, Item, game_state::FightPhase};
 
 pub struct FightUIState {
     pub selected_target_idx: usize,
@@ -54,9 +54,21 @@ pub fn render_fight(
     draw_text(phase_title, 35.0, 75.0, 20.0, ACCENT_RED);
 
     // Phase Switcher (for previewing all 3 fight phases)
-    let p1_col = if current_phase == FightPhase::ChooseEnemy { Some(ACCENT_RED) } else { None };
-    let p2_col = if current_phase == FightPhase::Fighting { Some(ACCENT_RED) } else { None };
-    let p3_col = if current_phase == FightPhase::Looting { Some(ACCENT_GOLD) } else { None };
+    let p1_col = if current_phase == FightPhase::ChooseEnemy {
+        Some(ACCENT_RED)
+    } else {
+        None
+    };
+    let p2_col = if current_phase == FightPhase::Fighting {
+        Some(ACCENT_RED)
+    } else {
+        None
+    };
+    let p3_col = if current_phase == FightPhase::Looting {
+        Some(ACCENT_GOLD)
+    } else {
+        None
+    };
 
     if button(sw - 380.0, 52.0, 110.0, 32.0, "Choose Enemy", p1_col) {
         ui_state.phase_override = Some(FightPhase::ChooseEnemy);
@@ -90,9 +102,23 @@ pub fn render_fight(
                 draw_panel(30.0, card_y, party_w - 20.0, 60.0, BG_PANEL_ALT, border_col);
 
                 // Name and status
-                draw_text(&format!("{} (Lv.{})", member.name, member.level), 42.0, card_y + 20.0, 15.0, TEXT_PRIMARY);
+                draw_text(
+                    &format!("{} (Lv.{})", member.name, member.level),
+                    42.0,
+                    card_y + 20.0,
+                    15.0,
+                    TEXT_PRIMARY,
+                );
                 if is_active {
-                    stat_badge(party_w - 95.0, card_y + 6.0, 80.0, 20.0, "Turn", "ACTIVE", ACCENT_GOLD);
+                    stat_badge(
+                        party_w - 95.0,
+                        card_y + 6.0,
+                        80.0,
+                        20.0,
+                        "Turn",
+                        "ACTIVE",
+                        ACCENT_GOLD,
+                    );
                 }
 
                 // HP Bar
@@ -113,12 +139,19 @@ pub fn render_fight(
             let enemy_x = 35.0 + party_w;
             let enemy_w = sw - enemy_x - 20.0;
             draw_panel(enemy_x, arena_top, enemy_w, arena_h, BG_PANEL, BORDER_DARK);
-            draw_text("HOSTILE FOES", enemy_x + 15.0, arena_top + 28.0, 17.0, ACCENT_RED);
+            draw_text(
+                "HOSTILE FOES",
+                enemy_x + 15.0,
+                arena_top + 28.0,
+                17.0,
+                ACCENT_RED,
+            );
 
             // Separate enemies from all_creatures or mock enemies
-            let enemies: Vec<&Creature> = all_creatures.iter().filter(|c| {
-                !party_members.iter().any(|p| p.id == c.id)
-            }).collect();
+            let enemies: Vec<&Creature> = all_creatures
+                .iter()
+                .filter(|c| !party_members.iter().any(|p| p.id == c.id))
+                .collect();
 
             let target_list: &[&Creature] = if enemies.is_empty() {
                 // If engine hasn't populated enemies yet, show sample roster
@@ -134,14 +167,47 @@ pub fn render_fight(
                 }
 
                 let is_targeted = idx == ui_state.selected_target_idx;
-                let e_border = if is_targeted { ACCENT_RED } else { BORDER_LIGHT };
-                draw_panel(enemy_x + 15.0, e_card_y, enemy_w - 30.0, 64.0, BG_PANEL_ALT, e_border);
+                let e_border = if is_targeted {
+                    ACCENT_RED
+                } else {
+                    BORDER_LIGHT
+                };
+                draw_panel(
+                    enemy_x + 15.0,
+                    e_card_y,
+                    enemy_w - 30.0,
+                    64.0,
+                    BG_PANEL_ALT,
+                    e_border,
+                );
 
-                draw_text(&format!("{} (Lv.{})", enemy.name, enemy.level), enemy_x + 28.0, e_card_y + 22.0, 15.0, TEXT_PRIMARY);
+                draw_text(
+                    &format!("{} (Lv.{})", enemy.name, enemy.level),
+                    enemy_x + 28.0,
+                    e_card_y + 22.0,
+                    15.0,
+                    TEXT_PRIMARY,
+                );
 
                 // Stats badges
-                stat_badge(enemy_x + enemy_w - 200.0, e_card_y + 8.0, 75.0, 20.0, "ATK", &enemy.combat.base_attack.to_string(), ACCENT_ORANGE);
-                stat_badge(enemy_x + enemy_w - 115.0, e_card_y + 8.0, 75.0, 20.0, "DEF", &enemy.combat.base_defense.to_string(), ACCENT_BLUE);
+                stat_badge(
+                    enemy_x + enemy_w - 200.0,
+                    e_card_y + 8.0,
+                    75.0,
+                    20.0,
+                    "ATK",
+                    &enemy.combat.base_attack.to_string(),
+                    ACCENT_ORANGE,
+                );
+                stat_badge(
+                    enemy_x + enemy_w - 115.0,
+                    e_card_y + 8.0,
+                    75.0,
+                    20.0,
+                    "DEF",
+                    &enemy.combat.base_defense.to_string(),
+                    ACCENT_BLUE,
+                );
 
                 // HP Bar
                 draw_progress_bar(
@@ -159,7 +225,11 @@ pub fn render_fight(
                 // Click to select target
                 if is_mouse_button_pressed(MouseButton::Left) {
                     let (mx, my) = mouse_position();
-                    if mx >= enemy_x + 15.0 && mx <= enemy_x + enemy_w - 15.0 && my >= e_card_y && my <= e_card_y + 64.0 {
+                    if mx >= enemy_x + 15.0
+                        && mx <= enemy_x + enemy_w - 15.0
+                        && my >= e_card_y
+                        && my <= e_card_y + 64.0
+                    {
                         ui_state.selected_target_idx = idx;
                         command_to_send = Some(Command::Click(idx as u16, 0));
                     }
@@ -168,7 +238,12 @@ pub fn render_fight(
 
             // Grid info line
             draw_text(
-                &format!("Arena Grid Size: {}x{} | Target Index: #{}", board_width.max(1), board_height.max(1), ui_state.selected_target_idx + 1),
+                &format!(
+                    "Arena Grid Size: {}x{} | Target Index: #{}",
+                    board_width.max(1),
+                    board_height.max(1),
+                    ui_state.selected_target_idx + 1
+                ),
                 enemy_x + 15.0,
                 arena_top + arena_h - 60.0,
                 13.0,
@@ -180,28 +255,70 @@ pub fn render_fight(
             let btn_w = 110.0;
             let btn_h = 34.0;
 
-            if button(enemy_x + 15.0, cmd_y, btn_w, btn_h, "Strike [E]", Some(ACCENT_RED)) {
-                ui_state.combat_log.push(format!("Active hero attacks Target #{}!", ui_state.selected_target_idx + 1));
+            if button(
+                enemy_x + 15.0,
+                cmd_y,
+                btn_w,
+                btn_h,
+                "Strike [E]",
+                Some(ACCENT_RED),
+            ) {
+                ui_state.combat_log.push(format!(
+                    "Active hero attacks Target #{}!",
+                    ui_state.selected_target_idx + 1
+                ));
                 command_to_send = Some(Command::Confirm);
             }
-            if button(enemy_x + 135.0, cmd_y, btn_w, btn_h, "Defend [D]", Some(ACCENT_BLUE)) {
-                ui_state.combat_log.push("Hero takes a defensive stance, boosting guard!".to_string());
+            if button(
+                enemy_x + 135.0,
+                cmd_y,
+                btn_w,
+                btn_h,
+                "Defend [D]",
+                Some(ACCENT_BLUE),
+            ) {
+                ui_state
+                    .combat_log
+                    .push("Hero takes a defensive stance, boosting guard!".to_string());
                 command_to_send = Some(Command::Defend);
             }
-            if button(enemy_x + 255.0, cmd_y, btn_w, btn_h, "Cast Spell", Some(ACCENT_PURPLE)) {
-                ui_state.combat_log.push("Arcane spell incantation unleashed!".to_string());
+            if button(
+                enemy_x + 255.0,
+                cmd_y,
+                btn_w,
+                btn_h,
+                "Cast Spell",
+                Some(ACCENT_PURPLE),
+            ) {
+                ui_state
+                    .combat_log
+                    .push("Arcane spell incantation unleashed!".to_string());
                 command_to_send = Some(Command::CastSpell(1));
             }
             if button(enemy_x + 375.0, cmd_y, 90.0, btn_h, "Wait", None) {
-                ui_state.combat_log.push("Hero delays their turn.".to_string());
+                ui_state
+                    .combat_log
+                    .push("Hero delays their turn.".to_string());
                 command_to_send = Some(Command::Wait);
             }
         }
         FightPhase::Looting => {
             // Victory Loot Screen
             draw_panel(20.0, arena_top, sw - 40.0, arena_h, BG_PANEL, BORDER_GOLD);
-            draw_centered_text("VICTORY ACHIEVED!", sw / 2.0, arena_top + 35.0, 26.0, TEXT_GOLD);
-            draw_centered_text("The monsters have fallen. Inspect your hard-won spoils:", sw / 2.0, arena_top + 65.0, 16.0, TEXT_SECONDARY);
+            draw_centered_text(
+                "VICTORY ACHIEVED!",
+                sw / 2.0,
+                arena_top + 35.0,
+                26.0,
+                TEXT_GOLD,
+            );
+            draw_centered_text(
+                "The monsters have fallen. Inspect your hard-won spoils:",
+                sw / 2.0,
+                arena_top + 65.0,
+                16.0,
+                TEXT_SECONDARY,
+            );
 
             // Spoils list
             let loot_top = arena_top + 95.0;
@@ -209,12 +326,29 @@ pub fn render_fight(
                 let ly = loot_top + idx as f32 * 42.0;
                 draw_panel(sw / 2.0 - 200.0, ly, 400.0, 36.0, BG_PANEL_ALT, BORDER_DARK);
                 draw_text(&item.name, sw / 2.0 - 185.0, ly + 22.0, 16.0, TEXT_PRIMARY);
-                stat_badge(sw / 2.0 + 80.0, ly + 6.0, 95.0, 24.0, "Value", &format!("{}g", item.gold_value), TEXT_GOLD);
+                stat_badge(
+                    sw / 2.0 + 80.0,
+                    ly + 6.0,
+                    95.0,
+                    24.0,
+                    "Value",
+                    &format!("{}g", item.gold_value),
+                    TEXT_GOLD,
+                );
             }
 
             // Claim spoils button
-            if button(sw / 2.0 - 130.0, arena_top + arena_h - 60.0, 260.0, 42.0, "Claim Loot & Continue", Some(ACCENT_GREEN)) {
-                ui_state.combat_log.push("Loot collected into party inventory!".to_string());
+            if button(
+                sw / 2.0 - 130.0,
+                arena_top + arena_h - 60.0,
+                260.0,
+                42.0,
+                "Claim Loot & Continue",
+                Some(ACCENT_GREEN),
+            ) {
+                ui_state
+                    .combat_log
+                    .push("Loot collected into party inventory!".to_string());
                 command_to_send = Some(Command::Confirm);
             }
         }

@@ -18,6 +18,14 @@ pub struct TrapSkills {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub enum RoleInTeam {
+    Leader,
+    TrapResolver,
+    #[default]
+    NotSpecial,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub struct Creature {
     pub id: u64,
     pub name: String,
@@ -28,6 +36,7 @@ pub struct Creature {
     pub equipped_weapon: Option<Item>,
     pub equipped_ranged_weapon: Option<Item>,
     pub equipped_armor: Option<Item>,
+    pub team_role: Vec<RoleInTeam>,
 }
 
 impl Creature {
