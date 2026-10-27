@@ -16,7 +16,7 @@ impl Board {
     pub fn init(width: u32, height: u32) -> Self {
         Self {
             board_tiles: Self::create_board(width, height),
-            current_move_board: Vec::new(),
+            current_move_board: Vec::with_capacity(width as usize * height as usize),
             board_width: width,
             board_height: height,
         }
@@ -26,6 +26,81 @@ impl Board {
     /// Currently simple "placeholder"
     pub(crate) fn create_board(width: u32, height: u32) -> Vec<i32> {
         vec![0; (width * height) as usize]
+    }
+
+    fn calculate_distance(&self, start_pos: (u32, u32), target_pos: (u32, u32)) -> f32 {
+        (((target_pos.0 - start_pos.0).pow(2) + (target_pos.1 - start_pos.1).pow(2)) as f32).sqrt()
+    }
+
+    fn is_pos_in_range(&self, start_pos: (u32, u32), target_pos: (u32, u32), speed: u8) -> bool {
+        self.calculate_distance(start_pos, target_pos) <= speed as f32
+    }
+
+    fn calculate_id(&self, pos: (u32, u32)) -> usize {
+        (pos.1 * self.board_width + pos.1) as usize
+    }
+
+    fn calculate_pos_from_id(&self, id: usize) -> (u32, u32) {
+        (id as u32 % self.board_width, id as u32 / self.board_width)
+    }
+
+    fn set_state_depending_on(
+        &self,
+        curr_ent: &CombatEntity,
+        all_entities: &[CombatEntity],
+        tile_index: usize,
+    ) -> BoardTileState {
+        let checking_pos = self.calculate_pos_from_id(tile_index);
+
+        if curr_ent.is_on_pos(checking_pos) {
+            return BoardTileState::CurrentEntity;
+        }
+
+        let is_in_foot_range = self.is_pos_in_range(
+            curr_ent.position,
+            checking_pos,
+            curr_ent.creature.combat.speed,
+        );
+
+        for ent in all_entities {
+            if ent.is_on_pos(checking_pos) {
+                return match ent.is_player {
+                    true => BoardTileState::PlayerCreature,
+                    false => {
+                        if is_in_foot_range {
+                            BoardTileState::MeleeAttackAvailable(ent.id)
+                        } else if curr_ent.creature.equipped_ranged_weapon.is_some() {
+                            BoardTileState::RangeAttakAvailable(ent.id)
+                        } else {
+                            BoardTileState::OutOfMoveRange
+                        }
+                    }
+                };
+            }
+        }
+
+        if is_in_foot_range {
+            return BoardTileState::OutOfMoveRange;
+        }
+
+        BoardTileState::MoveAvailable
+    }
+
+    pub fn create_move_board(&mut self, curr_ent: &CombatEntity, all_entities: &[CombatEntity]) {
+        // Clear current board without losing capacity
+        self.current_move_board.clear();
+        for (index, tile_val) in self.board_tiles.iter().enumerate() {
+            match *tile_val {
+                n if n > 0 => self
+                    .current_move_board
+                    .push(BoardTileState::UnwallkableObstacle),
+                _ => self.current_move_board.push(self.set_state_depending_on(
+                    curr_ent,
+                    all_entities,
+                    index,
+                )),
+            }
+        }
     }
 
     /// For now simple placing the teams

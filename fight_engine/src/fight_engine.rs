@@ -31,7 +31,8 @@ impl FightEngine {
         let opponents = self.create_opponent_team(4);
         // Creates board
         let mut board = Board::init(self.board_width, self.board_height);
-        board.place_creatures(current_team.members, opponents);
+        self.combat_entities = board.place_creatures(current_team.members, opponents);
+        self.actualise_creatures_queue();
         Outcome::FightStarted
     }
 
@@ -49,5 +50,10 @@ impl FightEngine {
             opponent_team.push(Creature::default());
         }
         opponent_team
+    }
+
+    fn actualise_creatures_queue(&mut self) {
+        self.combat_entities
+            .sort_by_key(|a| a.creature.combat.initiative);
     }
 }
