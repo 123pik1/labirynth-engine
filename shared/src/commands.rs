@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+use crate::{Difficulty, Team};
+
 #[derive(Debug, PartialEq, Eq, Clone, Copy, Deserialize, Serialize)]
 pub enum Direction {
     Up,
@@ -8,7 +10,7 @@ pub enum Direction {
     Right,
 }
 
-#[derive(Debug, PartialEq, Eq, Clone, Copy, Deserialize, Serialize)]
+#[derive(Debug, PartialEq, Eq, Clone, Deserialize, Serialize)]
 pub enum Command {
     Move(Direction),
 
@@ -28,5 +30,5 @@ pub enum Command {
     EnterLabirynth(u16),
 
     // initiate fight
-    EnterFight,
+    EnterFight(Team, Difficulty),
 }

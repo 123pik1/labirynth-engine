@@ -1,11 +1,13 @@
-use shared::{Command, Creature, Team, board_tile_state::BoardTileState};
+use shared::{Command, Creature, Difficulty, Team, board_tile_state::BoardTileState, difficulty};
 
-use crate::{Outcome, board::Board};
+use crate::{Outcome, board::Board, combat_entity::CombatEntity};
 
 pub struct FightEngine {
     board_width: u32,
     board_height: u32,
     board: Option<Board>,
+
+    combat_entities: Vec<CombatEntity>,
 }
 
 impl FightEngine {
@@ -14,6 +16,8 @@ impl FightEngine {
             board_width: 12,
             board_height: 8,
             board: None,
+
+            combat_entities: Vec::new(),
         }
     }
 
@@ -23,14 +27,18 @@ impl FightEngine {
     /// 3. Place player team
     /// 4. Place opponent team
     /// For now they will be placed in two columns - it will be changed in future
-    fn enter_fight(&mut self) -> Outcome {
+    fn enter_fight(&mut self, current_team: Team, difficulty: Difficulty) -> Outcome {
         let opponents = self.create_opponent_team(4);
+        // Creates board
+        let mut board = Board::init(self.board_width, self.board_height);
+        board.place_creatures(current_team.members, opponents);
         Outcome::FightStarted
     }
 
+    /// Everything works trhough commands - ui manages how fast opponent moves will occur
     pub fn process_command(&mut self, command: Command) -> Outcome {
         match command {
-            Command::EnterFight => self.enter_fight(),
+            Command::EnterFight(team, difficulty) => self.enter_fight(team, difficulty),
             _ => Outcome::UnknownCommand,
         }
     }

@@ -1,5 +1,7 @@
 use shared::{Creature, Team, board_tile_state::BoardTileState};
 
+use crate::combat_entity::CombatEntity;
+
 pub struct Board {
     /// 0 - walkable, -[x] -> hard terrain with x cost, 1 - unwalkable
     /// It is only terrain - does not contain information about players position
@@ -23,10 +25,27 @@ impl Board {
     /// Create board with size
     /// Currently simple "placeholder"
     pub(crate) fn create_board(width: u32, height: u32) -> Vec<i32> {
-        let mut board_tiles = Vec::new();
-        for _ in 0..width * height {
-            board_tiles.push(0);
+        vec![0; (width * height) as usize]
+    }
+
+    /// For now simple placing the teams
+    pub fn place_creatures(
+        &mut self,
+        player_team: Vec<Creature>,
+        opponent_team: Vec<Creature>,
+    ) -> Vec<CombatEntity> {
+        let mut entities: Vec<CombatEntity> = Vec::new();
+        for (y, creature) in player_team.iter().enumerate() {
+            entities.push(CombatEntity::init(creature.clone(), 0, y as u32, true));
         }
-        board_tiles
+        for (y, creature) in opponent_team.iter().enumerate() {
+            entities.push(CombatEntity::init(
+                creature.clone(),
+                self.board_width - 1,
+                y as u32,
+                false,
+            ));
+        }
+        entities
     }
 }
