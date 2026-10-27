@@ -1,3 +1,4 @@
+pub(crate) mod board;
 pub mod fight_engine;
 pub mod outcome;
 
