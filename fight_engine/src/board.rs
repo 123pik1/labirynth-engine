@@ -29,22 +29,36 @@ impl Board {
     }
 
     /// For now simple placing the teams
+    /// TODO: To verify obstacles there
     pub fn place_creatures(
         &mut self,
         player_team: Vec<Creature>,
         opponent_team: Vec<Creature>,
     ) -> Vec<CombatEntity> {
         let mut entities: Vec<CombatEntity> = Vec::new();
-        for (y, creature) in player_team.iter().enumerate() {
-            entities.push(CombatEntity::init(creature.clone(), 0, y as u32, true));
-        }
-        for (y, creature) in opponent_team.iter().enumerate() {
+        let mut x = 0;
+        for (y, creature) in player_team.into_iter().enumerate() {
             entities.push(CombatEntity::init(
-                creature.clone(),
-                self.board_width - 1,
-                y as u32,
+                creature,
+                x,
+                y as u32 % self.board_height,
+                true,
+            ));
+            if y as u32 % self.board_height >= self.board_height - 1 {
+                x += 1;
+            }
+        }
+        x = 0;
+        for (y, creature) in opponent_team.into_iter().enumerate() {
+            entities.push(CombatEntity::init(
+                creature,
+                self.board_width - 1 - x,
+                y as u32 % self.board_height,
                 false,
             ));
+            if y as u32 % self.board_height >= self.board_height - 1 {
+                x += 1;
+            }
         }
         entities
     }
