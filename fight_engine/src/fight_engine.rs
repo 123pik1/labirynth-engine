@@ -48,7 +48,7 @@ impl FightEngine {
         match command {
             Command::EnterFight(team, difficulty) => vec![self.enter_fight(team, difficulty)],
             Command::Click(x, y) => self.player_click((x as u32, y as u32)),
-            _ => vec![Outcome::UnknownCommand],
+            _ => vec![Outcome::CommandUknown],
         }
     }
 
