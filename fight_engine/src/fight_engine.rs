@@ -1,6 +1,10 @@
 use shared::{Command, Creature, Difficulty, Team, board_tile_state::BoardTileState, difficulty};
 
-use crate::{Outcome, board::Board, combat_entity::CombatEntity};
+use crate::{
+    Outcome::{self, IllegalMove},
+    board::Board,
+    combat_entity::CombatEntity,
+};
 
 pub struct FightEngine {
     board_width: u32,
@@ -8,6 +12,7 @@ pub struct FightEngine {
     board: Option<Board>,
 
     combat_entities: Vec<CombatEntity>,
+    currently_moving: usize,
 }
 
 impl FightEngine {
@@ -17,7 +22,8 @@ impl FightEngine {
             board_height: 8,
             board: None,
 
-            combat_entities: Vec::new(),
+            combat_entities: Vec::with_capacity(40),
+            currently_moving: 0,
         }
     }
 
@@ -32,16 +38,39 @@ impl FightEngine {
         // Creates board
         let mut board = Board::init(self.board_width, self.board_height);
         self.combat_entities = board.place_creatures(current_team.members, opponents);
-        self.actualise_creatures_queue();
+        self.create_creatures_queue();
+        self.turn_end();
+        // Reset moving to 0 to not buggy start from second position
+        self.currently_moving = 0;
         Outcome::FightStarted
     }
 
     /// Everything works trhough commands - ui manages how fast opponent moves will occur
-    pub fn process_command(&mut self, command: Command) -> Outcome {
+    pub fn process_command(&mut self, command: Command) -> Vec<Outcome> {
         match command {
-            Command::EnterFight(team, difficulty) => self.enter_fight(team, difficulty),
-            _ => Outcome::UnknownCommand,
+            Command::EnterFight(team, difficulty) => vec![self.enter_fight(team, difficulty)],
+            Command::Click(x, y) => self.player_click((x as u32, y as u32)),
+            _ => vec![Outcome::UnknownCommand],
         }
+    }
+
+    fn player_click(&mut self, target_position: (u32, u32)) -> Vec<Outcome> {
+        if !self.combat_entities[self.currently_moving].is_player {
+            return vec![IllegalMove];
+        }
+
+        let Some(board) = &mut self.board else {
+            return vec![IllegalMove];
+        };
+
+        let mut actions_really_taken: Vec<Outcome> = Vec::new();
+
+        if board.is_move_possible(target_position) {
+            self.combat_entities[self.currently_moving].move_to(target_position);
+            actions_really_taken.push(Outcome::Moved(target_position.0, target_position.1));
+        }
+
+        actions_really_taken
     }
 
     fn create_opponent_team(&mut self, nmb_of_opponents: u32) -> Vec<Creature> {
@@ -52,8 +81,25 @@ impl FightEngine {
         opponent_team
     }
 
-    fn actualise_creatures_queue(&mut self) {
+    fn create_creatures_queue(&mut self) {
         self.combat_entities
             .sort_by_key(|a| a.creature.combat.initiative);
+        self.currently_moving = 0;
+    }
+
+    fn turn_end(&mut self) {
+        if let Some(brd) = &mut self.board {
+            let curr_ent = &self.combat_entities[self.currently_moving];
+            brd.create_move_board(curr_ent, &self.combat_entities);
+            self.increse_queue_index();
+        }
+    }
+
+    fn increse_queue_index(&mut self) {
+        let count_alive = self.combat_entities.len();
+        self.currently_moving += 1;
+        if self.currently_moving == count_alive {
+            self.create_creatures_queue();
+        }
     }
 }

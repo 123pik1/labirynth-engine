@@ -1,3 +1,4 @@
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
 pub enum BoardTileState {
     /// Id of combat entity - struct implemented in fight engine
     MeleeAttackAvailable(u64),

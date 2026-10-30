@@ -18,6 +18,7 @@ pub enum Command {
     Pause,
     // Click on something not on button - but sth in a grid
     Click(u16, u16),
+    AttackMelee(u16, u16, Direction),
     RightClick(u16, u16),
     Interact,
     Confirm,

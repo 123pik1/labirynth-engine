@@ -24,4 +24,10 @@ impl CombatEntity {
     pub fn is_on_pos(&self, position: (u32, u32)) -> bool {
         position.0 == self.position.0 && position.1 == self.position.1
     }
+
+    /// It does not validate targed position
+    pub fn move_to(&mut self, position: (u32, u32)) {
+        self.position.0 = position.0;
+        self.position.1 = position.1;
+    }
 }

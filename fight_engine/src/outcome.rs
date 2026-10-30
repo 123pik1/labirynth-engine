@@ -3,8 +3,10 @@ pub enum Outcome {
     IllegalMove,
     UnknownCommand,
     // Player action outputs
-    Attacked,
-    Killed,
+    Moved(u32, u32),
+    AttackedWithRanged(usize),
+    AttackedWithMelee(usize),
+    Killed(usize),
     BattleWon,
     SpellCasted,
     // opponent moves:

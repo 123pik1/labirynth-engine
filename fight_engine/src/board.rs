@@ -22,6 +22,19 @@ impl Board {
         }
     }
 
+    pub fn is_move_possible(&self, target_pos: (u32, u32)) -> bool {
+        self.current_move_board[self.calculate_id(target_pos)] == BoardTileState::MoveAvailable
+    }
+
+    /// Returns id of combat entity
+    pub fn is_attack_possible(&self, target_pos: (u32, u32)) -> Option<u64> {
+        match self.current_move_board[self.calculate_id(target_pos)] {
+            BoardTileState::RangeAttakAvailable(id) => Some(id),
+            BoardTileState::MeleeAttackAvailable(id) => Some(id),
+            _ => None,
+        }
+    }
+
     /// Create board with size
     /// Currently simple "placeholder"
     pub(crate) fn create_board(width: u32, height: u32) -> Vec<i32> {
