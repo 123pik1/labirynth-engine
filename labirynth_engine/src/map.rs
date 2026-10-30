@@ -4,14 +4,11 @@ use rand::RngExt;
 use shared::{
     Difficulty,
     Direction::{self},
-    Tile,
+    Outcome, Tile,
 };
 
 use crate::{
-    Outcome,
-    difficulty_calculations::ProbabilityAffector,
-    position::Position,
-    tile_function::HasWalls,
+    difficulty_calculations::ProbabilityAffector, position::Position, tile_function::HasWalls,
 };
 
 pub(crate) struct Map {
@@ -40,9 +37,9 @@ impl Map {
         Outcome::Entered
     }
 
-    pub fn move_team(&mut self, dir: Direction) -> Outcome {
+    pub fn move_team(&mut self, dir: Direction) -> Vec<Outcome> {
         if !self.is_move_possible(dir) {
-            return Outcome::IllegalMove;
+            return vec![Outcome::IllegalMove];
         }
         match dir {
             Direction::Up => self.team_position.y -= 1,
@@ -53,17 +50,17 @@ impl Map {
         let is_enemy = self.is_enemy();
         let is_trap = self.is_trap();
 
-        if is_enemy && is_trap {
-            return Outcome::TrapAndEncounter;
-        }
+        let mut outcomes: Vec<Outcome> =
+            vec![Outcome::Moved(self.team_position.x, self.team_position.y)];
+
         if is_trap {
-            return Outcome::Trap;
+            outcomes.push(Outcome::Trap);
         }
         if is_enemy {
-            return Outcome::Encounter;
+            outcomes.push(Outcome::Encounter);
         }
 
-        Outcome::Moved
+        outcomes
     }
 
     /// Calculates for current team position

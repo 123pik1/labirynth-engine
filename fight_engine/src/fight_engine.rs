@@ -1,10 +1,8 @@
-use shared::{Command, Creature, Difficulty, Team, board_tile_state::BoardTileState, difficulty};
-
-use crate::{
-    Outcome::{self, IllegalMove},
-    board::Board,
-    combat_entity::CombatEntity,
+use shared::{
+    Command, Creature, Difficulty, Outcome, Team, board_tile_state::BoardTileState, difficulty,
 };
+
+use crate::{board::Board, combat_entity::CombatEntity};
 
 pub struct FightEngine {
     board_width: u32,
@@ -56,11 +54,11 @@ impl FightEngine {
 
     fn player_click(&mut self, target_position: (u32, u32)) -> Vec<Outcome> {
         if !self.combat_entities[self.currently_moving].is_player {
-            return vec![IllegalMove];
+            return vec![Outcome::IllegalMove];
         }
 
         let Some(board) = &mut self.board else {
-            return vec![IllegalMove];
+            return vec![Outcome::IllegalMove];
         };
 
         let mut actions_really_taken: Vec<Outcome> = Vec::new();

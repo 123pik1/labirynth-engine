@@ -1,6 +1,6 @@
-use shared::{Command, Difficulty, SceneView};
+use shared::{Command, Difficulty, Outcome, SceneView};
 
-use crate::{map::Map, outcome::Outcome};
+use crate::map::Map;
 
 /// This engine does not know if other engine should be called
 pub struct LabirynthEngine {
@@ -19,15 +19,15 @@ impl LabirynthEngine {
         }
     }
 
-    pub fn make_action(&mut self, command: Command) -> Outcome {
+    pub fn make_action(&mut self, command: Command) -> Vec<Outcome> {
         let curr_map = &mut self.maps[self.current_map_id];
         match command {
             Command::Move(dir) => curr_map.move_team(dir),
             Command::EnterLabirynth(id) => {
                 self.current_map_id = id as usize;
-                self.maps[self.current_map_id].enter_labirynth()
+                vec![self.maps[self.current_map_id].enter_labirynth()]
             }
-            _ => Outcome::CommandUknown,
+            _ => vec![Outcome::CommandUknown],
         }
     }
 

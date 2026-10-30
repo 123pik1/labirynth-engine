@@ -268,7 +268,7 @@ async fn main() {
         if is_paused && active_mode != StateMode::PausePreview {
             let (pause_cmd, should_quit) = pause::render_pause(&mut pause_ui_state);
             if let Some(cmd) = pause_cmd {
-                command_to_dispatch = Some(cmd);
+                command_to_dispatch = Some(cmd.clone());
                 if cmd == Command::Pause {
                     is_paused = false;
                 }
@@ -281,7 +281,7 @@ async fn main() {
         // Route all triggered commands exclusively through MainEngine
         if let Some(cmd) = command_to_dispatch {
             log_messages.push(format!("Command sent to MainEngine: {:?}", cmd));
-            engine.process_command(cmd);
+            engine.process_command(cmd.clone());
 
             // Handle local UI responsiveness in preview mode
             match cmd {
