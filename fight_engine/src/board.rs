@@ -79,7 +79,7 @@ impl Board {
     }
 
     fn calculate_id(&self, pos: (u32, u32)) -> usize {
-        (pos.1 * self.board_width + pos.1) as usize
+        (pos.1 * self.board_width + pos.0) as usize
     }
 
     fn calculate_pos_from_id(&self, id: usize) -> (u32, u32) {
@@ -122,10 +122,10 @@ impl Board {
         }
 
         if is_in_foot_range {
-            return BoardTileState::OutOfMoveRange;
+            return BoardTileState::MoveAvailable;
         }
 
-        BoardTileState::MoveAvailable
+        BoardTileState::OutOfMoveRange
     }
 
     /// Creates move board

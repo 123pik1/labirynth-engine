@@ -38,6 +38,7 @@ impl FightEngine {
         // Creates board
         let mut board = Board::init(self.board_width, self.board_height);
         self.combat_entities = board.place_creatures(current_team.members, opponents);
+        self.board = Some(board);
         self.create_creatures_queue();
         self.turn_end();
         // Reset moving to 0 to not buggy start from second position
