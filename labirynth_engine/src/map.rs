@@ -34,7 +34,7 @@ impl Map {
 
     pub fn enter_labirynth(&mut self) -> Outcome {
         self.team_position = self.start_position;
-        Outcome::Entered
+        Outcome::EnteredLabirynth
     }
 
     pub fn move_team(&mut self, dir: Direction) -> Vec<Outcome> {
