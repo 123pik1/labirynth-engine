@@ -1,4 +1,4 @@
-use shared::{Creature, Team, board_tile_state::BoardTileState};
+use shared::{Creature, board_tile_state::BoardTileState};
 
 use crate::combat_entity::CombatEntity;
 
@@ -33,6 +33,35 @@ impl Board {
             BoardTileState::MeleeAttackAvailable(id) => Some(id),
             _ => None,
         }
+    }
+
+    pub fn is_melee_attack_possible(&self, target_pos: (u32, u32)) -> Option<u64> {
+        match self.current_move_board[self.calculate_id(target_pos)] {
+            BoardTileState::MeleeAttackAvailable(id) => Some(id),
+            _ => None,
+        }
+    }
+
+    pub fn is_ranged_attak_possible(&self, target_pos: (u32, u32)) -> Option<u64> {
+        match self.current_move_board[self.calculate_id(target_pos)] {
+            BoardTileState::RangeAttakAvailable(id) => Some(id),
+            _ => None,
+        }
+    }
+
+    /// Adjancent means if it one tile above, one tile below, one tile right, one tile left or one
+    /// tile in cross
+    pub fn is_adjancent(source_pos: (u32, u32), target_pos: (u32, u32)) -> bool {
+        source_pos
+            .0
+            .saturating_sub(target_pos.0)
+            .max(target_pos.0.saturating_sub(source_pos.0))
+            <= 1
+            && source_pos
+                .1
+                .saturating_sub(target_pos.1)
+                .max(target_pos.1.saturating_sub(source_pos.1))
+                <= 1
     }
 
     /// Create board with size
@@ -99,6 +128,7 @@ impl Board {
         BoardTileState::MoveAvailable
     }
 
+    /// Creates move board
     pub fn create_move_board(&mut self, curr_ent: &CombatEntity, all_entities: &[CombatEntity]) {
         // Clear current board without losing capacity
         self.current_move_board.clear();
