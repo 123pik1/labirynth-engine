@@ -33,7 +33,7 @@ impl FightEngine {
     /// 4. Place opponent team
     ///
     /// For now they will be placed in two columns - it will be changed in future
-    pub fn enter_fight(&mut self, current_team: Team, difficulty: Difficulty) -> Outcome {
+    fn enter_fight(&mut self, current_team: Team, difficulty: Difficulty) -> Outcome {
         let opponents = self.create_opponent_team(4);
         // Creates board
         let mut board = Board::init(self.board_width, self.board_height);

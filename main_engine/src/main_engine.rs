@@ -1,8 +1,11 @@
 use fight_engine::FightEngine;
 use labirynth_engine::LabirynthEngine;
 use shared::{
-    CombatantView, Command, Difficulty, FightPhase, FightSceneView, GameState, LabirynthPhase,
-    Outcome, SceneView, Team,
+    CombatantView,
+    Command::{self, EnterFight},
+    Difficulty, FightPhase, FightSceneView, GameState, LabirynthPhase,
+    Outcome::{self, FightStarted},
+    SceneView, Team,
     TownPhase::{self, TownWandering},
 };
 
@@ -12,6 +15,7 @@ pub struct MainEngine {
     labirynth_engine: LabirynthEngine,
     fight_engine: FightEngine,
     trap_difficulty: u8,
+    fight_difficulty: Difficulty,
     trap_name: String,
     is_paused: bool,
     state_stack: Vec<GameState>,
@@ -25,6 +29,7 @@ impl Default for MainEngine {
             labirynth_engine: LabirynthEngine::init(Difficulty::default()),
             fight_engine: FightEngine::init(),
             trap_difficulty: 0,
+            fight_difficulty: Difficulty::default(),
             trap_name: String::new(),
             is_paused: false,
             state_stack: Vec::new(),
@@ -48,13 +53,7 @@ impl MainEngine {
                 }
                 outcomes
             }
-            command @ Command::EnterFight(_, _) => {
-                let outcomes = self.fight_engine.process_command(command);
-                if outcomes.contains(&Outcome::FightStarted) {
-                    self.current_state = GameState::Fight(FightPhase::Fighting);
-                }
-                outcomes
-            }
+            command @ Command::EnterFight(_, _) => self.enter_fight(command),
             command => match self.current_state {
                 GameState::Labirynth(_) => self.labirynth_engine.make_action(command),
                 GameState::Fight(_) => self.fight_engine.process_command(command),
@@ -100,31 +99,48 @@ impl MainEngine {
 
     fn react_to_outcomes(&mut self, outcomes: &[Outcome]) {
         self.state_stack.push(self.current_state);
+        let mut start_figt: bool = false;
+        let mut start_trap: bool = false;
         for o in outcomes {
             match o {
                 Outcome::Trap => {
                     // Same as for fight but for trap
+                    start_trap = true;
                     self.state_stack
                         .push(GameState::Trap(shared::TrapPhase::ChooseTrap));
                 }
                 Outcome::Encounter => {
                     // Here call enter fight function
                     // It will show only wehn state will be Fight
-                    self.fight_engine
-                        .enter_fight(self.player_team.clone(), Difficulty::Medium);
+                    start_figt = true;
                     self.state_stack
                         .push(GameState::Fight(FightPhase::ChooseEnemy));
                 }
                 Outcome::LeaderDied | Outcome::AllTeamDied => {
                     self.state_stack.push(GameState::Defeat);
                 }
-                Outcome::BattleWon | Outcome::TrapFinished => {
+                Outcome::BattleWon | Outcome::TrapFinished | Outcome::ExitedLabirynth => {
                     self.state_stack.pop().unwrap_or_default();
                 }
                 _ => {}
             }
         }
         self.current_state = self.state_stack.pop().unwrap_or_default();
+        if start_figt {
+            let outcomes = self.enter_fight(Command::EnterFight(
+                self.player_team.clone(),
+                self.fight_difficulty,
+            ));
+            self.react_to_outcomes(&outcomes);
+        }
+    }
+
+    fn enter_fight(&mut self, cmd: Command) -> Vec<Outcome> {
+        let outcomes = self.fight_engine.process_command(cmd);
+        if outcomes.contains(&Outcome::FightStarted) {
+            self.current_state = GameState::Fight(FightPhase::Fighting);
+        }
+        outcomes
     }
 }
 
