@@ -49,7 +49,15 @@ pub fn render_scene(scene: &SceneView) {
             difficulty,
             trap_name,
         } => render_trap(*difficulty, trap_name),
+        SceneView::Defeat => render_defeat(),
     }
+}
+
+pub fn render_defeat() {
+    render_header("DEFEAT", "The party has fallen");
+    println!();
+    println!("  {COLOR_RED}{COLOR_BOLD}Your expedition has come to an end.{COLOR_RESET}");
+    println!("  {COLOR_DIM}Press {COLOR_CYAN}q{COLOR_DIM} to quit.{COLOR_RESET}");
 }
 
 pub fn render_town() {

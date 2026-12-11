@@ -48,4 +48,7 @@ pub enum Outcome {
     FightStarted,
     /// Team exited labirynth
     ExitedLabirynth,
+
+    /// Trap was finished
+    TrapFinished,
 }

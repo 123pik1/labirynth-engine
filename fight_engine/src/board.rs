@@ -71,7 +71,10 @@ impl Board {
     }
 
     fn calculate_distance(&self, start_pos: (u32, u32), target_pos: (u32, u32)) -> f32 {
-        (((target_pos.0 - start_pos.0).pow(2) + (target_pos.1 - start_pos.1).pow(2)) as f32).sqrt()
+        let dx = f64::from(start_pos.0.abs_diff(target_pos.0));
+        let dy = f64::from(start_pos.1.abs_diff(target_pos.1));
+        // Safe distance calculation
+        dx.hypot(dy) as f32
     }
 
     fn is_pos_in_range(&self, start_pos: (u32, u32), target_pos: (u32, u32), speed: u8) -> bool {
@@ -179,5 +182,23 @@ impl Board {
             }
         }
         entities
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn distance_is_symmetric_and_handles_max_coordinates() {
+        let board = Board::init(12, 8);
+
+        assert_eq!(board.calculate_distance((1, 2), (4, 6)), 5.0);
+        assert_eq!(board.calculate_distance((4, 6), (1, 2)), 5.0);
+        assert!(
+            board
+                .calculate_distance((0, 0), (u32::MAX, u32::MAX))
+                .is_finite()
+        );
     }
 }

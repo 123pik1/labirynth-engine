@@ -27,6 +27,7 @@ pub enum SceneView<'a> {
         difficulty: u8,
         trap_name: &'a str,
     },
+    Defeat,
 }
 
 pub struct HudView<'a> {

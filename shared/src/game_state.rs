@@ -33,4 +33,11 @@ pub enum GameState {
     Fight(FightPhase),
     Town(TownPhase),
     Labirynth(LabirynthPhase),
+    Defeat,
+}
+
+impl Default for GameState {
+    fn default() -> Self {
+        GameState::Town(TownPhase::TownWandering)
+    }
 }

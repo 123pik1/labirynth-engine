@@ -2,7 +2,8 @@ use fight_engine::FightEngine;
 use labirynth_engine::LabirynthEngine;
 use shared::{
     CombatantView, Command, Difficulty, FightPhase, FightSceneView, GameState, LabirynthPhase,
-    Outcome, SceneView, Team, TownPhase,
+    Outcome, SceneView, Team,
+    TownPhase::{self, TownWandering},
 };
 
 pub struct MainEngine {
@@ -13,6 +14,7 @@ pub struct MainEngine {
     trap_difficulty: u8,
     trap_name: String,
     is_paused: bool,
+    state_stack: Vec<GameState>,
 }
 
 impl Default for MainEngine {
@@ -25,13 +27,14 @@ impl Default for MainEngine {
             trap_difficulty: 0,
             trap_name: String::new(),
             is_paused: false,
+            state_stack: Vec::new(),
         }
     }
 }
 
 impl MainEngine {
     pub fn process_command(&mut self, cmd: Command) -> Vec<Outcome> {
-        match cmd {
+        let outcomes = match cmd {
             Command::Pause => {
                 self.is_paused = !self.is_paused;
                 Vec::new()
@@ -55,9 +58,13 @@ impl MainEngine {
             command => match self.current_state {
                 GameState::Labirynth(_) => self.labirynth_engine.make_action(command),
                 GameState::Fight(_) => self.fight_engine.process_command(command),
-                GameState::Town(_) | GameState::Trap(_) => vec![Outcome::CommandUknown],
+                GameState::Town(_) | GameState::Trap(_) | GameState::Defeat => {
+                    vec![Outcome::CommandUknown]
+                }
             },
-        }
+        };
+        self.react_to_outcomes(&outcomes);
+        outcomes
     }
 
     pub fn get_scene_view(&self) -> SceneView<'_> {
@@ -69,6 +76,7 @@ impl MainEngine {
                 difficulty: self.trap_difficulty,
                 trap_name: &self.trap_name,
             },
+            GameState::Defeat => SceneView::Defeat,
         }
     }
 
@@ -88,6 +96,35 @@ impl MainEngine {
             gold: self.player_team.gold,
             log_messages,
         }
+    }
+
+    fn react_to_outcomes(&mut self, outcomes: &[Outcome]) {
+        self.state_stack.push(self.current_state);
+        for o in outcomes {
+            match o {
+                Outcome::Trap => {
+                    // Same as for fight but for trap
+                    self.state_stack
+                        .push(GameState::Trap(shared::TrapPhase::ChooseTrap));
+                }
+                Outcome::Encounter => {
+                    // Here call enter fight function
+                    // It will show only wehn state will be Fight
+                    self.fight_engine
+                        .enter_fight(self.player_team.clone(), Difficulty::Medium);
+                    self.state_stack
+                        .push(GameState::Fight(FightPhase::ChooseEnemy));
+                }
+                Outcome::LeaderDied | Outcome::AllTeamDied => {
+                    self.state_stack.push(GameState::Defeat);
+                }
+                Outcome::BattleWon | Outcome::TrapFinished => {
+                    self.state_stack.pop().unwrap_or_default();
+                }
+                _ => {}
+            }
+        }
+        self.current_state = self.state_stack.pop().unwrap_or_default();
     }
 }
 
