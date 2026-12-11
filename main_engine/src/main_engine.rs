@@ -1,12 +1,8 @@
 use fight_engine::FightEngine;
 use labirynth_engine::LabirynthEngine;
 use shared::{
-    CombatantView,
-    Command::{self, EnterFight},
-    Difficulty, FightPhase, FightSceneView, GameState, LabirynthPhase,
-    Outcome::{self, FightStarted},
-    SceneView, Team,
-    TownPhase::{self, TownWandering},
+    CombatantView, Command, Difficulty, FightPhase, FightSceneView, GameState, LabirynthPhase,
+    Outcome, SceneView, Team, TownPhase,
 };
 
 pub struct MainEngine {

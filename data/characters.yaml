@@ -1,0 +1,54 @@
+characters:
+  - id: 1
+    name: "Aldric"
+    level: 1
+    exp: 0
+    combat:
+      hp: 30
+      max_hp: 30
+      base_attack: 6
+      base_defense: 3
+      initiative: 5
+      speed: 3
+    trap_skills:
+      disarm_trap: 15
+      perception: 20
+    melee_weapon: iron_sword
+    ranged_weapon: null
+    team_role:
+      - Leader
+  - id: 2
+    name: "Mira"
+    level: 1
+    exp: 0
+    combat:
+      hp: 22
+      max_hp: 22
+      base_attack: 5
+      base_defense: 1
+      initiative: 8
+      speed: 4
+    trap_skills:
+      disarm_trap: 55
+      perception: 70
+    melee_weapon: rusty_dagger
+    ranged_weapon: hunting_bow
+    team_role:
+      - TrapResolver
+  - id: 3
+    name: "Borin"
+    level: 1
+    exp: 0
+    combat:
+      hp: 26
+      max_hp: 26
+      base_attack: 7
+      base_defense: 2
+      initiative: 4
+      speed: 2
+    trap_skills:
+      disarm_trap: 10
+      perception: 15
+    melee_weapon: iron_sword
+    ranged_weapon: null
+    team_role: []

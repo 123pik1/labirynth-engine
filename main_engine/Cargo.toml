@@ -7,3 +7,5 @@ edition = "2024"
 shared = {path = "../shared/"}
 labirynth_engine = { path = "../labirynth_engine" }
 fight_engine = { path = "../fight_engine" }
+serde = { workspace = true, features = ["derive"] }
+serde_yaml_ng = "0.10"

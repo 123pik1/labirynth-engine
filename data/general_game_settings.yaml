@@ -1,0 +1,9 @@
+
+defaults:
+  labirynth_difficulty: medium
+  fight_difficulty: medium
+  trap_difficulty: 0
+  default_team: "default_team.yaml"
+
+settings: {}
+

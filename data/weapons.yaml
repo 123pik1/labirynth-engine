@@ -1,0 +1,24 @@
+defaults:
+  range: melee
+
+weapons:
+  - id: iron_sword
+    name: "Iron Sword"
+    damage: 5
+    attack_range: 1
+    gold_value: 30
+    weight: 3
+  - id: rusty_dagger
+    name: "Rusty Dagger"
+    damage: 3
+    attack_range: 1
+    gold_value: 8
+    weight: 1
+  - id: hunting_bow
+    name: "Hunting Bow"
+    damage: 4
+    attack_range: 6
+    range: ranged
+    gold_value: 25
+    weight: 2
+

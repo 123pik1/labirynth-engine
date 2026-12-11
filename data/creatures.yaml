@@ -1,0 +1,69 @@
+creatures:
+  - id: 101
+    name: "Cave Rat"
+    level: 1
+    exp: 0
+    combat:
+      hp: 10
+      max_hp: 10
+      base_attack: 3
+      base_defense: 0
+      initiative: 7
+      speed: 3
+    trap_skills:
+      disarm_trap: 0
+      perception: 5
+    melee_weapon: rusty_dagger
+    ranged_weapon: null
+    team_role: []
+  - id: 102
+    name: "Tunnel Goblin"
+    level: 1
+    exp: 0
+    combat:
+      hp: 16
+      max_hp: 16
+      base_attack: 4
+      base_defense: 1
+      initiative: 6
+      speed: 3
+    trap_skills:
+      disarm_trap: 5
+      perception: 10
+    melee_weapon: rusty_dagger
+    ranged_weapon: null
+    team_role: []
+  - id: 103
+    name: "Goblin Archer"
+    level: 1
+    exp: 0
+    combat:
+      hp: 13
+      max_hp: 13
+      base_attack: 4
+      base_defense: 0
+      initiative: 8
+      speed: 3
+    trap_skills:
+      disarm_trap: 0
+      perception: 15
+    melee_weapon: rusty_dagger
+    ranged_weapon: hunting_bow
+    team_role: []
+  - id: 104
+    name: "Cave Brute"
+    level: 1
+    exp: 0
+    combat:
+      hp: 24
+      max_hp: 24
+      base_attack: 6
+      base_defense: 2
+      initiative: 3
+      speed: 2
+    trap_skills:
+      disarm_trap: 0
+      perception: 5
+    melee_weapon: iron_sword
+    ranged_weapon: null
+    team_role: []

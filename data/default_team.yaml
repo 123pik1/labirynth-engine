@@ -1,0 +1,7 @@
+members:
+  - 1
+  - 2
+  - 3
+inventory: []
+gold: 100
+max_inventory_size: 20
