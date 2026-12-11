@@ -5,6 +5,8 @@ use shared::{
     Outcome, SceneView, Team, TownPhase,
 };
 
+use crate::{GameDataError, file_loader};
+
 pub struct MainEngine {
     player_team: Team,
     current_state: GameState,
@@ -34,6 +36,22 @@ impl Default for MainEngine {
 }
 
 impl MainEngine {
+    pub fn init() -> Self {
+        let data_dir = "./data";
+        let game_data = file_loader::load_game_data(data_dir).unwrap();
+        Self {
+            player_team: game_data.player_team,
+            current_state: GameState::default(),
+            labirynth_engine: LabirynthEngine::init(game_data.labirynth_difficulty),
+            fight_engine: FightEngine::init(),
+            trap_difficulty: game_data.trap_difficulty,
+            fight_difficulty: game_data.fight_difficulty,
+            trap_name: String::new(),
+            is_paused: false,
+            state_stack: Vec::new(),
+        }
+    }
+
     pub fn process_command(&mut self, cmd: Command) -> Vec<Outcome> {
         let outcomes = match cmd {
             Command::Pause => {

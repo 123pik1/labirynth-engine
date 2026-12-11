@@ -10,7 +10,7 @@ use crate::input::{StateMode, UIAction};
 use crate::render::*;
 
 fn main() {
-    let mut engine = MainEngine::default();
+    let mut engine = MainEngine::init();
 
     // Mock data for preview, testing and fallback exploration
     let mock_team = mock::create_mock_team();
