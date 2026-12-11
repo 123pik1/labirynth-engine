@@ -4,7 +4,8 @@ use rand::RngExt;
 use shared::{
     Difficulty,
     Direction::{self},
-    Outcome, Tile,
+    Outcome, Tile, TileKind,
+    labirynth_tiles::{Chamber, Corridor},
 };
 
 use crate::{
@@ -34,6 +35,8 @@ impl Map {
 
     pub fn enter_labirynth(&mut self) -> Outcome {
         self.team_position = self.start_position;
+        let current_index = self.calculate_index_with_postion(self.team_position);
+        self.discover_tile(current_index);
         Outcome::EnteredLabirynth
     }
 
@@ -47,8 +50,10 @@ impl Map {
             Direction::Right => self.team_position.x += 1,
             Direction::Left => self.team_position.x -= 1,
         };
-        let is_enemy = self.is_enemy();
         let is_trap = self.is_trap();
+        let is_enemy = self.is_enemy();
+        let current_index = self.calculate_index_with_postion(self.team_position);
+        self.discover_tile(current_index);
 
         let mut outcomes: Vec<Outcome> =
             vec![Outcome::Moved(self.team_position.x, self.team_position.y)];
@@ -61,6 +66,19 @@ impl Map {
         }
 
         outcomes
+    }
+
+    fn discover_tile(&mut self, index: usize) {
+        let tile = &mut self.tiles[index];
+        if matches!(&tile.kind, TileKind::Undiscovered) {
+            let mut rng = rand::rng();
+            tile.kind = if rng.random_range(0..4) == 0 {
+                TileKind::Chamber(Chamber {})
+            } else {
+                TileKind::Corridor(Corridor {})
+            };
+        }
+        tile.visited = true;
     }
 
     /// Calculates for current team position
@@ -271,5 +289,37 @@ impl Map {
             }
         }
         (false, visited)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn entering_and_moving_reveal_the_visited_tiles() {
+        let mut map = Map::new(2, 1, Difficulty::default());
+        map.tiles = vec![Tile::default(), Tile::default()];
+        map.tiles[0].right = true;
+        map.tiles[1].left = true;
+
+        assert_eq!(map.enter_labirynth(), Outcome::EnteredLabirynth);
+        assert!(map.tiles[0].visited);
+        assert!(matches!(
+            &map.tiles[0].kind,
+            TileKind::Chamber(_) | TileKind::Corridor(_)
+        ));
+
+        map.move_team(Direction::Right);
+
+        assert!(map.tiles[1].visited);
+        let first_kind = matches!(&map.tiles[1].kind, TileKind::Chamber(_));
+        assert!(first_kind || matches!(&map.tiles[1].kind, TileKind::Corridor(_)));
+
+        map.discover_tile(1);
+        assert_eq!(
+            first_kind,
+            matches!(&map.tiles[1].kind, TileKind::Chamber(_))
+        );
     }
 }

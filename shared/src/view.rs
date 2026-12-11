@@ -1,5 +1,17 @@
 use crate::{creature::Creature, labirynth_tiles::Tile};
 
+pub struct CombatantView<'a> {
+    pub creature: &'a Creature,
+    pub position: (u32, u32),
+    pub is_player: bool,
+}
+
+pub trait FightSceneView {
+    fn board_size(&self) -> (u32, u32);
+    fn combatant_count(&self) -> usize;
+    fn combatant(&self, index: usize) -> Option<CombatantView<'_>>;
+}
+
 pub enum SceneView<'a> {
     Labirynth {
         tiles: &'a [Tile],
@@ -8,9 +20,7 @@ pub enum SceneView<'a> {
         player_pos: (u32, u32),
     },
     Fight {
-        board_width: u8,
-        board_height: u8,
-        createures: &'a [Creature],
+        view: &'a dyn FightSceneView,
     },
     Town {},
     Trap {

@@ -2,9 +2,9 @@ mod input;
 mod mock;
 mod render;
 
-use std::io::{self, Write};
 use main_engine::MainEngine;
-use shared::{Command, Direction};
+use shared::{Command, Direction, HudView};
+use std::io::{self, Write};
 
 use crate::input::{StateMode, UIAction};
 use crate::render::*;
@@ -21,7 +21,8 @@ fn main() {
     let gold: u32 = 250;
     let mut log_messages: Vec<String> = vec![
         "Game initialized. Mediator connection established with MainEngine.".to_string(),
-        "Welcome to Labirynth v2 CLI! Type 'help' for commands or 'mode' to switch scenes.".to_string(),
+        "Welcome to Labirynth v2 CLI! Type 'help' for commands or 'mode' to switch scenes."
+            .to_string(),
     ];
 
     let mut active_mode = StateMode::EngineLive;
@@ -45,9 +46,8 @@ fn main() {
                     render_labirynth(&mock_tiles, 18, 14, mock_player_pos);
                 }
                 StateMode::FightPreview => {
-                    let mut combined = mock_team.clone();
-                    combined.extend(mock_enemies.clone());
-                    render_fight(8, 8, &combined);
+                    let preview = mock::MockFightView::new(8, 8, &mock_team, &mock_enemies);
+                    render_fight(&preview);
                 }
                 StateMode::TrapPreview => {
                     render_trap(5, "Ancient Poison Dart Wall");
@@ -55,8 +55,17 @@ fn main() {
             }
         }
 
-        // Render Persistent Bottom HUD
-        render_hud(&mock_team, gold, &log_messages);
+        if active_mode == StateMode::EngineLive {
+            let hud_view = engine.get_hud_view(&log_messages);
+            render_hud(&hud_view);
+        } else {
+            let hud_view = HudView {
+                team_members: &mock_team,
+                gold,
+                log_messages: &log_messages,
+            };
+            render_hud(&hud_view);
+        }
 
         // Interactive Prompt
         let mode_tag = match active_mode {
@@ -67,7 +76,10 @@ fn main() {
             StateMode::TrapPreview => "Trap",
         };
 
-        print!("\n{COLOR_BOLD}{COLOR_CYAN}[Labirynth v2 :: {}]{COLOR_RESET} > ", mode_tag);
+        print!(
+            "\n{COLOR_BOLD}{COLOR_CYAN}[Labirynth v2 :: {}]{COLOR_RESET} > ",
+            mode_tag
+        );
         io::stdout().flush().unwrap();
 
         let mut user_input = String::new();
@@ -112,9 +124,12 @@ fn main() {
             }
             UIAction::EngineCommand(cmd) => {
                 log_messages.push(format!("Command sent to MainEngine: {:?}", cmd));
-                
+
                 // Mediated dispatch to MainEngine
-                engine.process_command(cmd.clone());
+                let outcomes = engine.process_command(cmd.clone());
+                for outcome in outcomes {
+                    log_messages.push(format!("Engine outcome: {:?}", outcome));
+                }
 
                 // Local responsiveness for previews & state tracking
                 match cmd {
@@ -133,22 +148,36 @@ fn main() {
                                 match dir {
                                     Direction::Up if t.up && mock_player_pos.1 > 0 => {
                                         mock_player_pos.1 -= 1;
-                                        log_messages.push(format!("Moved North to ({}, {})", mock_player_pos.0, mock_player_pos.1));
+                                        log_messages.push(format!(
+                                            "Moved North to ({}, {})",
+                                            mock_player_pos.0, mock_player_pos.1
+                                        ));
                                     }
                                     Direction::Down if t.down && mock_player_pos.1 < 13 => {
                                         mock_player_pos.1 += 1;
-                                        log_messages.push(format!("Moved South to ({}, {})", mock_player_pos.0, mock_player_pos.1));
+                                        log_messages.push(format!(
+                                            "Moved South to ({}, {})",
+                                            mock_player_pos.0, mock_player_pos.1
+                                        ));
                                     }
                                     Direction::Left if t.left && mock_player_pos.0 > 0 => {
                                         mock_player_pos.0 -= 1;
-                                        log_messages.push(format!("Moved West to ({}, {})", mock_player_pos.0, mock_player_pos.1));
+                                        log_messages.push(format!(
+                                            "Moved West to ({}, {})",
+                                            mock_player_pos.0, mock_player_pos.1
+                                        ));
                                     }
                                     Direction::Right if t.right && mock_player_pos.0 < 17 => {
                                         mock_player_pos.0 += 1;
-                                        log_messages.push(format!("Moved East to ({}, {})", mock_player_pos.0, mock_player_pos.1));
+                                        log_messages.push(format!(
+                                            "Moved East to ({}, {})",
+                                            mock_player_pos.0, mock_player_pos.1
+                                        ));
                                     }
                                     _ => {
-                                        log_messages.push("Path blocked by a solid dungeon wall!".to_string());
+                                        log_messages.push(
+                                            "Path blocked by a solid dungeon wall!".to_string(),
+                                        );
                                     }
                                 }
                             }

@@ -1,8 +1,61 @@
 use shared::{
-    ArmorStats, CombatStats, ConsumableEffect, Creature, Item, ItemKind, RoleInTeam, Tile,
-    TileKind, TrapSkills, WeaponStats,
+    ArmorStats, CombatStats, CombatantView, ConsumableEffect, Creature, FightSceneView, Item,
+    ItemKind, RoleInTeam, Tile, TileKind, TrapSkills, WeaponStats,
     labirynth_tiles::{Chamber, Corridor},
 };
+
+pub struct MockFightView<'a> {
+    board_width: u32,
+    board_height: u32,
+    team: &'a [Creature],
+    enemies: &'a [Creature],
+}
+
+impl<'a> MockFightView<'a> {
+    pub fn new(
+        board_width: u32,
+        board_height: u32,
+        team: &'a [Creature],
+        enemies: &'a [Creature],
+    ) -> Self {
+        Self {
+            board_width,
+            board_height,
+            team,
+            enemies,
+        }
+    }
+}
+
+impl FightSceneView for MockFightView<'_> {
+    fn board_size(&self) -> (u32, u32) {
+        (self.board_width, self.board_height)
+    }
+
+    fn combatant_count(&self) -> usize {
+        self.team.len() + self.enemies.len()
+    }
+
+    fn combatant(&self, index: usize) -> Option<CombatantView<'_>> {
+        if index < self.team.len() {
+            Some(CombatantView {
+                creature: &self.team[index],
+                position: (1, index as u32 * 2),
+                is_player: true,
+            })
+        } else {
+            let enemy_index = index - self.team.len();
+            Some(CombatantView {
+                creature: self.enemies.get(enemy_index)?,
+                position: (
+                    self.board_width.saturating_sub(2),
+                    enemy_index as u32 * 2 + 1,
+                ),
+                is_player: false,
+            })
+        }
+    }
+}
 
 pub fn create_mock_team() -> Vec<Creature> {
     vec![

@@ -5,3 +5,5 @@ edition = "2024"
 
 [dependencies]
 shared = {path = "../shared/"}
+labirynth_engine = { path = "../labirynth_engine" }
+fight_engine = { path = "../fight_engine" }

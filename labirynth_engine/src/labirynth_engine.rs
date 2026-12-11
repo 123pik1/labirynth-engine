@@ -20,12 +20,17 @@ impl LabirynthEngine {
     }
 
     pub fn make_action(&mut self, command: Command) -> Vec<Outcome> {
-        let curr_map = &mut self.maps[self.current_map_id];
         match command {
-            Command::Move(dir) => curr_map.move_team(dir),
+            Command::Move(dir) => self.maps[self.current_map_id].move_team(dir),
             Command::EnterLabirynth(id) => {
-                self.current_map_id = id as usize;
-                vec![self.maps[self.current_map_id].enter_labirynth()]
+                let Some(map_id) = id.checked_sub(1).map(usize::from) else {
+                    return vec![Outcome::IllegalMove];
+                };
+                let Some(map) = self.maps.get_mut(map_id) else {
+                    return vec![Outcome::IllegalMove];
+                };
+                self.current_map_id = map_id;
+                vec![map.enter_labirynth()]
             }
             _ => vec![Outcome::CommandUknown],
         }

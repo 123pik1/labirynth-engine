@@ -1,5 +1,5 @@
 use shared::{
-    Command, Creature, Difficulty,
+    CombatantView, Command, Creature, Difficulty,
     Outcome::{self, AttackedWithRanged},
     Team,
 };
@@ -56,6 +56,22 @@ impl FightEngine {
             Command::RightClick(x, y) => self.player_ranged_attack((x as u32, y as u32)),
             _ => vec![Outcome::CommandUknown],
         }
+    }
+
+    pub fn board_size(&self) -> (u32, u32) {
+        (self.board_width, self.board_height)
+    }
+
+    pub fn combatant_count(&self) -> usize {
+        self.combat_entities.len()
+    }
+
+    pub fn combatant(&self, index: usize) -> Option<CombatantView<'_>> {
+        self.combat_entities.get(index).map(|entity| CombatantView {
+            creature: &entity.creature,
+            position: entity.position,
+            is_player: entity.is_player,
+        })
     }
 
     fn player_click(&mut self, target_position: (u32, u32)) -> Vec<Outcome> {
@@ -167,5 +183,23 @@ impl FightEngine {
         if self.currently_moving == count_alive {
             self.create_creatures_queue();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn combatants_are_exposed_as_borrowed_view_data() {
+        let mut engine = FightEngine::init();
+        engine.combat_entities = vec![CombatEntity::init(Creature::default(), 3, 4, true)];
+
+        assert_eq!(engine.board_size(), (12, 8));
+        assert_eq!(engine.combatant_count(), 1);
+        let combatant = engine.combatant(0).expect("combatant should be visible");
+        assert_eq!(combatant.position, (3, 4));
+        assert!(combatant.is_player);
+        assert!(engine.combatant(1).is_none());
     }
 }
