@@ -1,0 +1,11 @@
+army_templates:
+  - id: 1
+    name: "Default"
+    max_creatures: 6
+    where_can_be: "labirynth"
+    creatures:
+      - id: 101
+        min_quantity: 2
+        max_quantity: 5
+
+
