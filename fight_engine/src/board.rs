@@ -31,6 +31,7 @@ impl Board {
         match self.state_at(target_pos)? {
             BoardTileState::RangeAttakAvailable(id) => Some(id),
             BoardTileState::MeleeAttackAvailable(id) => Some(id),
+            BoardTileState::MeleeAndRangedAttackAvailable(id) => Some(id),
             _ => None,
         }
     }
@@ -38,6 +39,7 @@ impl Board {
     pub fn is_melee_attack_possible(&self, target_pos: (u32, u32)) -> Option<u64> {
         match self.state_at(target_pos)? {
             BoardTileState::MeleeAttackAvailable(id) => Some(id),
+            BoardTileState::MeleeAndRangedAttackAvailable(id) => Some(id),
             _ => None,
         }
     }
@@ -45,6 +47,7 @@ impl Board {
     pub fn is_ranged_attak_possible(&self, target_pos: (u32, u32)) -> Option<u64> {
         match self.state_at(target_pos)? {
             BoardTileState::RangeAttakAvailable(id) => Some(id),
+            BoardTileState::MeleeAndRangedAttackAvailable(id) => Some(id),
             _ => None,
         }
     }
@@ -115,6 +118,14 @@ impl Board {
             checking_pos,
             curr_ent.creature.combat.speed,
         );
+        let ranged_range = curr_ent
+            .creature
+            .equipped_ranged_weapon
+            .as_ref()
+            .and_then(|item| match &item.kind {
+                ItemKind::Weapon(weapon) => Some(weapon.range),
+                _ => None,
+            });
 
         for ent in all_entities {
             if ent.is_on_pos(checking_pos) {
@@ -122,26 +133,15 @@ impl Board {
                     return BoardTileState::FriendlyCreature;
                 }
 
-                if is_in_foot_range {
-                    return BoardTileState::MeleeAttackAvailable(ent.id);
-                }
-
-                if curr_ent
-                    .creature
-                    .equipped_ranged_weapon
-                    .as_ref()
-                    .and_then(|item| match &item.kind {
-                        ItemKind::Weapon(weapon) => Some(weapon.range),
-                        _ => None,
-                    })
-                    .is_some_and(|range| {
-                        self.is_pos_in_range(curr_ent.position, checking_pos, range)
-                    })
-                {
-                    return BoardTileState::RangeAttakAvailable(ent.id);
-                }
-
-                return BoardTileState::OutOfMoveRange;
+                let is_in_ranged_range = ranged_range.is_some_and(|range| {
+                    self.is_pos_in_range(curr_ent.position, checking_pos, range)
+                });
+                return match (is_in_foot_range, is_in_ranged_range) {
+                    (true, true) => BoardTileState::MeleeAndRangedAttackAvailable(ent.id),
+                    (true, false) => BoardTileState::MeleeAttackAvailable(ent.id),
+                    (false, true) => BoardTileState::RangeAttakAvailable(ent.id),
+                    (false, false) => BoardTileState::OutOfMoveRange,
+                };
             }
         }
 
@@ -235,18 +235,32 @@ mod tests {
     }
 
     #[test]
-    fn ranged_attack_is_available_only_within_weapon_range() {
-        let player = CombatEntity::init(ranged_creature(4), 0, 0, true);
-        let in_range = CombatEntity::init(Creature::default(), 0, 4, false);
-        let out_of_range = CombatEntity::init(Creature::default(), 0, 5, false);
-        let entities = vec![player.clone(), in_range.clone(), out_of_range];
+    fn ranged_attack_is_available_in_both_axes_inside_move_range() {
+        let mut creature = ranged_creature(4);
+        creature.combat.speed = 4;
+        let player = CombatEntity::init(creature, 0, 0, true);
+        let vertical_target = CombatEntity::init(Creature::default(), 0, 3, false);
+        let horizontal_target = CombatEntity::init(Creature::default(), 3, 0, false);
+        let entities = vec![
+            player.clone(),
+            vertical_target.clone(),
+            horizontal_target.clone(),
+        ];
         let mut board = Board::init(12, 8);
 
         board.create_move_board(&player, &entities);
 
         assert_eq!(
-            board.is_ranged_attak_possible(in_range.position),
-            Some(in_range.id)
+            board.is_melee_attack_possible(vertical_target.position),
+            Some(vertical_target.id)
+        );
+        assert_eq!(
+            board.is_ranged_attak_possible(vertical_target.position),
+            Some(vertical_target.id)
+        );
+        assert_eq!(
+            board.is_ranged_attak_possible(horizontal_target.position),
+            Some(horizontal_target.id)
         );
         assert_eq!(board.is_ranged_attak_possible((0, 5)), None);
     }

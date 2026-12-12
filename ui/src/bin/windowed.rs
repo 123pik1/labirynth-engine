@@ -153,6 +153,9 @@ fn draw_fight(view: &dyn shared::FightSceneView) {
         let Some(combatant) = view.combatant(index) else {
             continue;
         };
+        if combatant.creature.combat.hp <= 0 {
+            continue;
+        }
         let (x, y) = combatant.position;
         let px = BOARD_X + x as f32 * CELL_SIZE;
         let py = BOARD_Y + y as f32 * CELL_SIZE;
@@ -170,11 +173,15 @@ fn draw_fight(view: &dyn shared::FightSceneView) {
 
     let panel_x = BOARD_X + width as f32 * CELL_SIZE + 26.0;
     draw_text("COMBATANTS", panel_x, BOARD_Y + 12.0, 22.0, SKYBLUE);
+    let mut visible_index = 0;
     for index in 0..view.combatant_count() {
         let Some(combatant) = view.combatant(index) else {
             continue;
         };
         let creature = combatant.creature;
+        if creature.combat.hp <= 0 {
+            continue;
+        }
         let marker = if combatant.is_active { "> " } else { "  " };
         let ranged = creature
             .equipped_ranged_weapon
@@ -182,7 +189,8 @@ fn draw_fight(view: &dyn shared::FightSceneView) {
             .map(|weapon| weapon.name.as_str())
             .unwrap_or("None");
         let color = if combatant.is_player { LIME } else { RED };
-        let y = BOARD_Y + 42.0 + index as f32 * 46.0;
+        let y = BOARD_Y + 42.0 + visible_index as f32 * 46.0;
+        visible_index += 1;
         draw_text(
             &format!("{marker}{}", creature.name),
             panel_x,

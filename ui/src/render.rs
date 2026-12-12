@@ -241,13 +241,15 @@ pub fn render_labirynth(tiles: &[Tile], width: u32, height: u32, player_pos: (u3
 
 pub fn render_fight(view: &dyn FightSceneView) {
     let (board_width, board_height) = view.board_size();
+    let alive_count = (0..view.combatant_count())
+        .filter_map(|index| view.combatant(index))
+        .filter(|combatant| combatant.creature.combat.hp > 0)
+        .count();
     render_header(
         "COMBAT ARENA - TACTICAL ENGAGEMENT",
         &format!(
             "Battlefield Grid: {}x{} | Active Combatants: {}",
-            board_width,
-            board_height,
-            view.combatant_count()
+            board_width, board_height, alive_count
         ),
     );
 
@@ -269,14 +271,18 @@ pub fn render_fight(view: &dyn FightSceneView) {
         for x in 0..board_width {
             let found_combatant = (0..view.combatant_count()).find_map(|index| {
                 view.combatant(index)
-                    .filter(|combatant| combatant.position == (x, y))
+                    .filter(|combatant| {
+                        combatant.creature.combat.hp > 0 && combatant.position == (x, y)
+                    })
                     .map(|combatant| (index, combatant))
             });
 
             if let Some((index, combatant)) = found_combatant {
                 let side_index = (0..index)
                     .filter_map(|previous| view.combatant(previous))
-                    .filter(|previous| previous.is_player == combatant.is_player)
+                    .filter(|previous| {
+                        previous.creature.combat.hp > 0 && previous.is_player == combatant.is_player
+                    })
                     .count()
                     + 1;
                 let (label, color) = if combatant.is_player {
@@ -304,9 +310,14 @@ pub fn render_fight(view: &dyn FightSceneView) {
         let Some(combatant) = view.combatant(index) else {
             continue;
         };
+        if combatant.creature.combat.hp <= 0 {
+            continue;
+        }
         let side_index = (0..index)
             .filter_map(|previous| view.combatant(previous))
-            .filter(|previous| previous.is_player == combatant.is_player)
+            .filter(|previous| {
+                previous.creature.combat.hp > 0 && previous.is_player == combatant.is_player
+            })
             .count()
             + 1;
         let tag = if combatant.is_player {
