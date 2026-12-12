@@ -1,5 +1,6 @@
 use std::{cmp::Reverse, vec};
 
+use rand::RngExt;
 use shared::{
     CombatantView, Command, Creature, Difficulty,
     Outcome::{self, AttackedWithRanged, IllegalMove},
@@ -17,17 +18,19 @@ pub struct FightEngine {
     board: Option<Board>,
 
     combat_entities: Vec<CombatEntity>,
+    opponent_templates: Vec<Creature>,
     currently_moving: usize,
 }
 
 impl FightEngine {
-    pub fn init() -> FightEngine {
+    pub fn init(opponent_templates: Vec<Creature>) -> FightEngine {
         Self {
             board_width: 12,
             board_height: 8,
             board: None,
 
             combat_entities: Vec::with_capacity(40),
+            opponent_templates,
             currently_moving: 0,
         }
     }
@@ -39,13 +42,15 @@ impl FightEngine {
     ///
     /// For now they will be placed in two columns - it will be changed in future
     fn enter_fight(&mut self, current_team: Team, difficulty: Difficulty) -> Outcome {
-        let opponents = self.create_opponent_team(4);
+        let Some(opponents) = self.create_opponent_team(4) else {
+            return Outcome::IllegalMove;
+        };
         // Creates board
         let mut board = Board::init(self.board_width, self.board_height);
         self.combat_entities = board.place_creatures(current_team.members, opponents);
         self.board = Some(board);
         self.create_creatures_queue();
-        self.turn_end();
+        self.prepare_current_turn();
         // Reset moving to 0 to not buggy start from second position
         self.currently_moving = 0;
         Outcome::FightStarted
@@ -262,26 +267,31 @@ impl FightEngine {
         actions_really_taken
     }
 
-    fn create_opponent_team(&mut self, nmb_of_opponents: u32) -> Vec<Creature> {
-        let mut opponent_team: Vec<Creature> = Vec::new();
-        for _ in 0..nmb_of_opponents {
-            opponent_team.push(Creature::default());
+    fn create_opponent_team(&self, nmb_of_opponents: u32) -> Option<Vec<Creature>> {
+        if self.opponent_templates.is_empty() {
+            return None;
         }
-        opponent_team
+
+        // Randomly choose opponent team
+        let mut rng = rand::rng();
+        Some(
+            (0..nmb_of_opponents)
+                .map(|_| {
+                    let index = rng.random_range(0..self.opponent_templates.len());
+                    self.opponent_templates[index].clone()
+                })
+                .collect(),
+        )
     }
 
     fn create_creatures_queue(&mut self) {
         self.combat_entities
-            .sort_by_key(|a| (a.is_alive(), Reverse(a.creature.combat.initiative)));
+            .sort_by_key(|a| (!a.is_alive(), Reverse(a.creature.combat.initiative)));
         self.currently_moving = 0;
     }
 
     fn turn_end(&mut self) -> Vec<Outcome> {
         self.increse_queue_index();
-        if let Some(brd) = &mut self.board {
-            let curr_ent = &self.combat_entities[self.currently_moving];
-            brd.create_move_board(curr_ent, &self.combat_entities);
-        }
         let mut outcomes = Vec::new();
 
         if !self.is_leader_alive() {
@@ -294,7 +304,19 @@ impl FightEngine {
             outcomes.push(Outcome::BattleWon);
         }
 
+        self.prepare_current_turn();
+
         outcomes
+    }
+
+    fn prepare_current_turn(&mut self) {
+        let Some(entity) = self.combat_entities.get(self.currently_moving) else {
+            return;
+        };
+        let Some(brd) = self.board.as_mut() else {
+            return;
+        };
+        brd.create_move_board(entity, &self.combat_entities);
     }
 
     fn is_any_enemy_alive(&self) -> bool {
@@ -321,10 +343,19 @@ impl FightEngine {
     }
 
     fn increse_queue_index(&mut self) {
-        let count_alive = self.combat_entities.len();
-        self.currently_moving += 1;
-        if self.currently_moving == count_alive {
-            self.create_creatures_queue();
+        let length = self.combat_entities.len();
+        if length == 0 {
+            return;
+        }
+
+        for _ in 0..length {
+            self.currently_moving += 1;
+            if self.currently_moving >= length {
+                self.create_creatures_queue();
+            }
+            if self.combat_entities[self.currently_moving].is_alive() {
+                return;
+            }
         }
     }
 }
@@ -335,7 +366,7 @@ mod tests {
 
     #[test]
     fn combatants_are_exposed_as_borrowed_view_data() {
-        let mut engine = FightEngine::init();
+        let mut engine = FightEngine::init(Vec::new());
         engine.combat_entities = vec![CombatEntity::init(Creature::default(), 3, 4, true)];
 
         assert_eq!(engine.board_size(), (12, 8));
