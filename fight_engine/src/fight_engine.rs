@@ -1,3 +1,5 @@
+use std::{cmp::Reverse, vec};
+
 use shared::{
     CombatantView, Command, Creature, Difficulty,
     Outcome::{self, AttackedWithRanged, IllegalMove},
@@ -86,13 +88,59 @@ impl FightEngine {
             return vec![Outcome::IllegalMove];
         };
 
-        let enemy = &mut self.combat_entities[self.currently_moving];
+        let mut move_target: Option<(u32, u32)> = None;
+        let mut possible_attack: Option<u64> = None;
 
         let mut actions_really_taken: Vec<Outcome> = Vec::new();
 
+        // Attack when possible
+        // Prefer melee
         for entity in &self.combat_entities {
-            let possible_attack = board.is_melee_attack_possible(entity.position);
+            possible_attack = board.is_attack_possible(entity.position);
+            move_target = Self::generate_possible_move_to_adjanced(board, entity.position);
+            if !possible_attack.is_none() {
+                break;
+            }
         }
+
+        // distance attack can be only without move
+        let mut is_ranged = true;
+
+        if let Some(move_pos) = move_target {
+            actions_really_taken.push(Outcome::OpponentMoved(move_pos.0, move_pos.1));
+            self.combat_entities[self.currently_moving].move_to(move_pos);
+            is_ranged = false;
+        }
+
+        let mut is_still_alive = true;
+
+        if let Some(attack) = possible_attack {
+            let mut attacker = self.combat_entities[self.currently_moving].clone();
+            for i in self.combat_entities.iter_mut() {
+                if attack == i.id {
+                    attacker.attack(i, is_ranged);
+                    if is_ranged {
+                        actions_really_taken
+                            .push(Outcome::OpponentAttackedWithRanged(attack as usize));
+                    } else {
+                        actions_really_taken
+                            .push(Outcome::OpponentAttackedWithMelee(attack as usize));
+                    }
+                    is_still_alive = i.is_alive();
+                    break;
+                }
+            }
+            self.combat_entities[self.currently_moving] = attacker;
+        }
+
+        if !is_still_alive {
+            actions_really_taken.push(Outcome::OpponentKilled(
+                possible_attack.unwrap_or(0) as usize
+            ));
+        }
+
+        let mut turn_outcoms = self.turn_end();
+        actions_really_taken.append(&mut turn_outcoms);
 
         actions_really_taken
     }
@@ -113,7 +161,7 @@ impl FightEngine {
             actions_really_taken.push(Outcome::Moved(target_position.0, target_position.1));
         } else if let Some(id) = board.is_melee_attack_possible(target_position) {
             if let Some(move_to_adjanced) =
-                Self::generate_possible_move_to_adjanced(&board, target_position)
+                Self::generate_possible_move_to_adjanced(board, target_position)
             {
                 self.combat_entities[self.currently_moving].move_to(move_to_adjanced);
                 actions_really_taken.push(Outcome::Moved(move_to_adjanced.0, move_to_adjanced.1));
@@ -124,20 +172,21 @@ impl FightEngine {
             // attack code
             let mut attacker = self.combat_entities[self.currently_moving].clone();
             let mut is_still_alive = true;
-            if let Some(attacked) = self
-                .combat_entities
-                .iter_mut()
-                .find(|x| x.creature.id == id)
-            {
-                attacker.attack(attacked);
+            if let Some(attacked) = self.combat_entities.iter_mut().find(|x| x.id == id) {
+                attacker.attack(attacked, false);
                 is_still_alive = attacked.is_alive();
             }
             self.combat_entities[self.currently_moving] = attacker;
             actions_really_taken.push(Outcome::AttackedWithMelee(id as usize));
             if !is_still_alive {
-                actions_really_taken.push(Outcome::OpponentKilled(id as usize));
+                actions_really_taken.push(Outcome::Killed(id as usize));
             }
+        } else {
+            return vec![Outcome::IllegalMove];
         }
+
+        let mut turn_outcoms = self.turn_end();
+        actions_really_taken.append(&mut turn_outcoms);
 
         actions_really_taken
     }
@@ -191,7 +240,26 @@ impl FightEngine {
             return vec![Outcome::IllegalMove];
         };
 
-        vec![AttackedWithRanged(id as usize)]
+        let mut actions_really_taken: Vec<Outcome> = Vec::new();
+
+        let mut attacker = self.combat_entities[self.currently_moving].clone();
+
+        for ent in self.combat_entities.iter_mut() {
+            if id == ent.id {
+                attacker.attack(ent, true);
+                actions_really_taken.push(AttackedWithRanged(id as usize));
+                if !ent.is_alive() {
+                    actions_really_taken.push(Outcome::Killed(id as usize));
+                }
+            }
+        }
+
+        self.combat_entities[self.currently_moving] = attacker;
+
+        let mut turn_outcoms = self.turn_end();
+        actions_really_taken.append(&mut turn_outcoms);
+
+        actions_really_taken
     }
 
     fn create_opponent_team(&mut self, nmb_of_opponents: u32) -> Vec<Creature> {
@@ -204,16 +272,52 @@ impl FightEngine {
 
     fn create_creatures_queue(&mut self) {
         self.combat_entities
-            .sort_by_key(|a| a.creature.combat.initiative);
+            .sort_by_key(|a| (a.is_alive(), Reverse(a.creature.combat.initiative)));
         self.currently_moving = 0;
     }
 
-    fn turn_end(&mut self) {
+    fn turn_end(&mut self) -> Vec<Outcome> {
+        self.increse_queue_index();
         if let Some(brd) = &mut self.board {
             let curr_ent = &self.combat_entities[self.currently_moving];
             brd.create_move_board(curr_ent, &self.combat_entities);
-            self.increse_queue_index();
         }
+        let mut outcomes = Vec::new();
+
+        if !self.is_leader_alive() {
+            outcomes.push(Outcome::LeaderDied);
+        }
+
+        if !self.is_any_teammate_alive() {
+            outcomes.push(Outcome::AllTeamDied);
+        } else if !self.is_any_enemy_alive() {
+            outcomes.push(Outcome::BattleWon);
+        }
+
+        outcomes
+    }
+
+    fn is_any_enemy_alive(&self) -> bool {
+        self.combat_entities
+            .iter()
+            .any(|entity| !entity.is_player && entity.is_alive())
+    }
+
+    fn is_any_teammate_alive(&self) -> bool {
+        self.combat_entities
+            .iter()
+            .any(|entity| entity.is_player && entity.is_alive())
+    }
+
+    fn is_leader_alive(&self) -> bool {
+        self.combat_entities.iter().any(|entity| {
+            entity.is_player
+                && entity.is_alive()
+                && entity
+                    .creature
+                    .team_role
+                    .contains(&shared::RoleInTeam::Leader)
+        })
     }
 
     fn increse_queue_index(&mut self) {

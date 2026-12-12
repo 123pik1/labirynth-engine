@@ -3,7 +3,7 @@ mod mock;
 mod render;
 
 use main_engine::MainEngine;
-use shared::{Command, Direction, HudView};
+use shared::{Command, Direction, HudView, Outcome, SceneView};
 use std::io::{self, Write};
 
 use crate::input::{StateMode, UIAction};
@@ -124,11 +124,54 @@ fn main() {
             }
             UIAction::EngineCommand(cmd) => {
                 log_messages.push(format!("Command sent to MainEngine: {:?}", cmd));
+                let was_fight_scene = matches!(engine.get_scene_view(), SceneView::Fight { .. });
 
                 // Mediated dispatch to MainEngine
                 let outcomes = engine.process_command(cmd.clone());
-                for outcome in outcomes {
+                for outcome in &outcomes {
                     log_messages.push(format!("Engine outcome: {:?}", outcome));
+                }
+
+                let should_run_enemy_turns = was_fight_scene
+                    && matches!(
+                        &cmd,
+                        Command::Click(_, _) | Command::RightClick(_, _)
+                    )
+                    && outcomes.iter().any(|outcome| {
+                        matches!(
+                            outcome,
+                            Outcome::Moved(_, _)
+                                | Outcome::AttackedWithMelee(_)
+                                | Outcome::AttackedWithRanged(_)
+                        )
+                    });
+                if should_run_enemy_turns {
+                    let combatant_count = match engine.get_scene_view() {
+                        SceneView::Fight { view } => view.combatant_count(),
+                        _ => 0,
+                    };
+
+                    for _ in 0..combatant_count {
+                        let enemy_outcomes = engine.process_command(Command::EnemyMove);
+                        if enemy_outcomes.contains(&Outcome::IllegalMove) {
+                            break;
+                        }
+
+                        let fight_ended = enemy_outcomes.iter().any(|outcome| {
+                            matches!(
+                                outcome,
+                                Outcome::BattleWon
+                                    | Outcome::LeaderDied
+                                    | Outcome::AllTeamDied
+                            )
+                        });
+                        for outcome in enemy_outcomes {
+                            log_messages.push(format!("Engine outcome: {:?}", outcome));
+                        }
+                        if fight_ended {
+                            break;
+                        }
+                    }
                 }
 
                 // Local responsiveness for previews & state tracking
