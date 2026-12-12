@@ -4,6 +4,7 @@ pub struct CombatantView<'a> {
     pub creature: &'a Creature,
     pub position: (u32, u32),
     pub is_player: bool,
+    pub is_active: bool,
 }
 
 pub trait FightSceneView {

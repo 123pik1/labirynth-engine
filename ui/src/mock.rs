@@ -42,6 +42,7 @@ impl FightSceneView for MockFightView<'_> {
                 creature: &self.team[index],
                 position: (1, index as u32 * 2),
                 is_player: true,
+                is_active: index == 0,
             })
         } else {
             let enemy_index = index - self.team.len();
@@ -52,6 +53,7 @@ impl FightSceneView for MockFightView<'_> {
                     enemy_index as u32 * 2 + 1,
                 ),
                 is_player: false,
+                is_active: index == 0,
             })
         }
     }

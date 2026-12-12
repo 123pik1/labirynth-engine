@@ -82,6 +82,7 @@ impl FightEngine {
             creature: &entity.creature,
             position: entity.position,
             is_player: entity.is_player,
+            is_active: index == self.currently_moving,
         })
     }
 
@@ -374,6 +375,7 @@ mod tests {
         let combatant = engine.combatant(0).expect("combatant should be visible");
         assert_eq!(combatant.position, (3, 4));
         assert!(combatant.is_player);
+        assert!(combatant.is_active);
         assert!(engine.combatant(1).is_none());
     }
 }

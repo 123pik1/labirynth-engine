@@ -119,9 +119,9 @@ impl MainEngine {
             match o {
                 Outcome::Trap => {
                     // Same as for fight but for trap
-                    start_trap = true;
-                    self.state_stack
-                        .push(GameState::Trap(shared::TrapPhase::ChooseTrap));
+                    //               start_trap = true;
+                    //                   self.state_stack
+                    //                     .push(GameState::Trap(shared::TrapPhase::ChooseTrap));
                 }
                 Outcome::Encounter => {
                     // Here call enter fight function

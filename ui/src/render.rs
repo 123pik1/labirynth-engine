@@ -314,6 +314,7 @@ pub fn render_fight(view: &dyn FightSceneView) {
         } else {
             format!("{COLOR_RED}[E{side_index}]{COLOR_RESET}")
         };
+        let active_marker = if combatant.is_active { ">" } else { " " };
         let c = combatant.creature;
         let hp_bar = format_hp_bar(c.combat.hp, c.combat.max_hp, 10);
         let weapon_info = c
@@ -321,8 +322,14 @@ pub fn render_fight(view: &dyn FightSceneView) {
             .as_ref()
             .map(|w| w.name.as_str())
             .unwrap_or("Fists");
+        let ranged_weapon_info = c
+            .equipped_ranged_weapon
+            .as_ref()
+            .map(|w| w.name.as_str())
+            .unwrap_or("None");
         println!(
-            "   {} {:<18} Lvl {:<2} {} {:>3}/{:<3} HP | Atk: {:<2} Def: {:<2} Spd: {:<2} Init: {:<2} | Wpn: {}",
+            "   {}{} {:<18} Lvl {:<2} {} {:>3}/{:<3} HP | Atk: {:<2} Def: {:<2} Spd: {:<2} Init: {:<2} | Wpn: {} | Ranged: {}",
+            active_marker,
             tag,
             c.name,
             c.level,
@@ -334,10 +341,12 @@ pub fn render_fight(view: &dyn FightSceneView) {
             c.combat.speed,
             c.combat.initiative,
             weapon_info,
+            ranged_weapon_info,
         );
     }
 
     println!();
+    println!("  > marks the active turn.");
     println!(
         "  {COLOR_BOLD}Commands:{COLOR_RESET} {COLOR_CYAN}click <x> <y>{COLOR_RESET} (Move/Melee) | {COLOR_CYAN}right <x> <y>{COLOR_RESET} (Ranged) | {COLOR_CYAN}wait{COLOR_RESET} | {COLOR_CYAN}defend{COLOR_RESET}"
     );

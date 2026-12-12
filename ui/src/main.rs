@@ -21,7 +21,7 @@ fn main() {
     let gold: u32 = 250;
     let mut log_messages: Vec<String> = vec![
         "Game initialized. Mediator connection established with MainEngine.".to_string(),
-        "Welcome to Labirynth v2 CLI! Type 'help' for commands or 'mode' to switch scenes."
+        "Welcome to Labirynth v2 MVP CLI! Type 'help' for commands or 'mode' to switch scenes."
             .to_string(),
     ];
 
@@ -77,7 +77,7 @@ fn main() {
         };
 
         print!(
-            "\n{COLOR_BOLD}{COLOR_CYAN}[Labirynth v2 :: {}]{COLOR_RESET} > ",
+            "\n{COLOR_BOLD}{COLOR_CYAN}[Labirynth v2 MVP CLI :: {}]{COLOR_RESET} > ",
             mode_tag
         );
         io::stdout().flush().unwrap();

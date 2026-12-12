@@ -9,5 +9,5 @@ pub enum BoardTileState {
     /// Obstacle which cannot be walked on - must be walked around
     UnwallkableObstacle,
     CurrentEntity,
-    PlayerCreature,
+    FriendlyCreature,
 }

@@ -1,4 +1,4 @@
-use shared::{Creature, board_tile_state::BoardTileState};
+use shared::{Creature, ItemKind, board_tile_state::BoardTileState};
 
 use crate::combat_entity::CombatEntity;
 
@@ -23,12 +23,12 @@ impl Board {
     }
 
     pub fn is_move_possible(&self, target_pos: (u32, u32)) -> bool {
-        self.current_move_board[self.calculate_id(target_pos)] == BoardTileState::MoveAvailable
+        self.state_at(target_pos) == Some(BoardTileState::MoveAvailable)
     }
 
     /// Returns id of combat entity
     pub fn is_attack_possible(&self, target_pos: (u32, u32)) -> Option<u64> {
-        match self.current_move_board[self.calculate_id(target_pos)] {
+        match self.state_at(target_pos)? {
             BoardTileState::RangeAttakAvailable(id) => Some(id),
             BoardTileState::MeleeAttackAvailable(id) => Some(id),
             _ => None,
@@ -36,14 +36,14 @@ impl Board {
     }
 
     pub fn is_melee_attack_possible(&self, target_pos: (u32, u32)) -> Option<u64> {
-        match self.current_move_board[self.calculate_id(target_pos)] {
+        match self.state_at(target_pos)? {
             BoardTileState::MeleeAttackAvailable(id) => Some(id),
             _ => None,
         }
     }
 
     pub fn is_ranged_attak_possible(&self, target_pos: (u32, u32)) -> Option<u64> {
-        match self.current_move_board[self.calculate_id(target_pos)] {
+        match self.state_at(target_pos)? {
             BoardTileState::RangeAttakAvailable(id) => Some(id),
             _ => None,
         }
@@ -81,8 +81,17 @@ impl Board {
         self.calculate_distance(start_pos, target_pos) <= speed as f32
     }
 
-    fn calculate_id(&self, pos: (u32, u32)) -> usize {
-        (pos.1 * self.board_width + pos.0) as usize
+    fn calculate_id(&self, pos: (u32, u32)) -> Option<usize> {
+        if pos.0 >= self.board_width || pos.1 >= self.board_height {
+            return None;
+        }
+        Some((pos.1 as usize) * self.board_width as usize + pos.0 as usize)
+    }
+
+    fn state_at(&self, pos: (u32, u32)) -> Option<BoardTileState> {
+        self.current_move_board
+            .get(self.calculate_id(pos)?)
+            .copied()
     }
 
     fn calculate_pos_from_id(&self, id: usize) -> (u32, u32) {
@@ -109,18 +118,30 @@ impl Board {
 
         for ent in all_entities {
             if ent.is_on_pos(checking_pos) {
-                return match ent.is_player {
-                    true => BoardTileState::PlayerCreature,
-                    false => {
-                        if is_in_foot_range {
-                            BoardTileState::MeleeAttackAvailable(ent.id)
-                        } else if curr_ent.creature.equipped_ranged_weapon.is_some() {
-                            BoardTileState::RangeAttakAvailable(ent.id)
-                        } else {
-                            BoardTileState::OutOfMoveRange
-                        }
-                    }
-                };
+                if ent.is_player == curr_ent.is_player {
+                    return BoardTileState::FriendlyCreature;
+                }
+
+                if is_in_foot_range {
+                    return BoardTileState::MeleeAttackAvailable(ent.id);
+                }
+
+                if curr_ent
+                    .creature
+                    .equipped_ranged_weapon
+                    .as_ref()
+                    .and_then(|item| match &item.kind {
+                        ItemKind::Weapon(weapon) => Some(weapon.range),
+                        _ => None,
+                    })
+                    .is_some_and(|range| {
+                        self.is_pos_in_range(curr_ent.position, checking_pos, range)
+                    })
+                {
+                    return BoardTileState::RangeAttakAvailable(ent.id);
+                }
+
+                return BoardTileState::OutOfMoveRange;
             }
         }
 
@@ -188,6 +209,66 @@ impl Board {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use shared::{Item, WeaponStats};
+
+    fn ranged_creature(range: u8) -> Creature {
+        let mut creature = Creature::default();
+        creature.combat.speed = 1;
+        creature.equipped_ranged_weapon = Some(Item {
+            id: "bow".to_string(),
+            name: "Bow".to_string(),
+            gold_value: 0,
+            weight: 0,
+            kind: ItemKind::Weapon(WeaponStats { damage: 1, range }),
+        });
+        creature
+    }
+
+    #[test]
+    fn board_queries_reject_positions_outside_the_board() {
+        let board = Board::init(12, 8);
+
+        assert!(!board.is_move_possible((12, 0)));
+        assert_eq!(board.is_attack_possible((u32::MAX, u32::MAX)), None);
+        assert_eq!(board.is_melee_attack_possible((0, 8)), None);
+        assert_eq!(board.is_ranged_attak_possible((u32::MAX, 0)), None);
+    }
+
+    #[test]
+    fn ranged_attack_is_available_only_within_weapon_range() {
+        let player = CombatEntity::init(ranged_creature(4), 0, 0, true);
+        let in_range = CombatEntity::init(Creature::default(), 0, 4, false);
+        let out_of_range = CombatEntity::init(Creature::default(), 0, 5, false);
+        let entities = vec![player.clone(), in_range.clone(), out_of_range];
+        let mut board = Board::init(12, 8);
+
+        board.create_move_board(&player, &entities);
+
+        assert_eq!(
+            board.is_ranged_attak_possible(in_range.position),
+            Some(in_range.id)
+        );
+        assert_eq!(board.is_ranged_attak_possible((0, 5)), None);
+    }
+
+    #[test]
+    fn opponent_can_attack_players_but_not_other_opponents() {
+        let mut opponent_creature = Creature::default();
+        opponent_creature.combat.speed = 1;
+        let opponent = CombatEntity::init(opponent_creature, 3, 3, false);
+        let allied_opponent = CombatEntity::init(Creature::default(), 4, 3, false);
+        let player = CombatEntity::init(Creature::default(), 3, 4, true);
+        let entities = vec![opponent.clone(), allied_opponent, player.clone()];
+        let mut board = Board::init(12, 8);
+
+        board.create_move_board(&opponent, &entities);
+
+        assert_eq!(board.is_melee_attack_possible((4, 3)), None);
+        assert_eq!(
+            board.is_melee_attack_possible(player.position),
+            Some(player.id)
+        );
+    }
 
     #[test]
     fn distance_is_symmetric_and_handles_max_coordinates() {
