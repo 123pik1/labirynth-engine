@@ -1,4 +1,4 @@
-# Labirynth v2
+# Labirynth Engine
 
 Turowa gra przygodowa w Rust, uruchamiana jako CLI albo okienkowy frontend
 Macroquad. Oba interfejsy korzystają z tego samego `MainEngine`; logika gry
@@ -89,3 +89,6 @@ nie należy do obecnego MVP. Widoki miasta i pułapek są na razie uproszczone.
 cargo test --workspace
 cargo check --workspace --all-targets
 ```
+
+# LICENSE
+The source code of this project is licensed under the GNU General Public License v3.0 (GPL-3.0). All future visual, audio, and narrative assets, as well as proprietary game data, will be subject to separate licensing terms (All Rights Reserved).
