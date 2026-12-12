@@ -25,10 +25,12 @@ pub enum Command {
     Cancel,
     Wait,
     Defend,
+    EnemyMove,
     // Id of spell
     CastSpell(u16),
     // Labirynth id
     EnterLabirynth(u16),
+    ExitLabirynth,
 
     // initiate fight
     EnterFight(Team, Difficulty),

@@ -5,3 +5,4 @@ edition = "2024"
 
 [dependencies]
 shared = {path="../shared/"}
+rand = "0.10.3"

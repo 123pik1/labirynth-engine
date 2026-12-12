@@ -1,10 +1,13 @@
 use shared::{
     CombatantView, Command, Creature, Difficulty,
-    Outcome::{self, AttackedWithRanged},
+    Outcome::{self, AttackedWithRanged, IllegalMove},
     Team,
 };
 
-use crate::{board::Board, combat_entity::CombatEntity};
+use crate::{
+    board::{self, Board},
+    combat_entity::CombatEntity,
+};
 
 pub struct FightEngine {
     board_width: u32,
@@ -54,6 +57,7 @@ impl FightEngine {
             Command::Click(x, y) => self.player_click((x as u32, y as u32)),
             // For now ranged attack is right button
             Command::RightClick(x, y) => self.player_ranged_attack((x as u32, y as u32)),
+            Command::EnemyMove => self.enemy_move(),
             _ => vec![Outcome::CommandUknown],
         }
     }
@@ -74,6 +78,25 @@ impl FightEngine {
         })
     }
 
+    fn enemy_move(&mut self) -> Vec<Outcome> {
+        if self.combat_entities[self.currently_moving].is_player {
+            return vec![Outcome::IllegalMove];
+        }
+        let Some(board) = &mut self.board else {
+            return vec![Outcome::IllegalMove];
+        };
+
+        let enemy = &mut self.combat_entities[self.currently_moving];
+
+        let mut actions_really_taken: Vec<Outcome> = Vec::new();
+
+        for entity in &self.combat_entities {
+            let possible_attack = board.is_melee_attack_possible(entity.position);
+        }
+
+        actions_really_taken
+    }
+
     fn player_click(&mut self, target_position: (u32, u32)) -> Vec<Outcome> {
         if !self.combat_entities[self.currently_moving].is_player {
             return vec![Outcome::IllegalMove];
@@ -89,33 +112,15 @@ impl FightEngine {
             self.combat_entities[self.currently_moving].move_to(target_position);
             actions_really_taken.push(Outcome::Moved(target_position.0, target_position.1));
         } else if let Some(id) = board.is_melee_attack_possible(target_position) {
-            // Indexes of tiles if move is possible
-            // 0 1 2
-            // 3 # 4
-            // 5 6 7
-            let mut possible_moves_to_adjanced: Vec<(u32, u32)> = Vec::new();
-            for x in -1..2 {
-                for y in -1..2 {
-                    if x == 0 && y == 0 {
-                        continue;
-                    }
-                    let pos = (
-                        (target_position.0 as i64 + x) as u32,
-                        (target_position.1 as i64 + y) as u32,
-                    );
-                    if board.is_move_possible(pos) {
-                        possible_moves_to_adjanced.push(pos);
-                    }
-                }
-            }
-            if possible_moves_to_adjanced.is_empty() {
+            if let Some(move_to_adjanced) =
+                Self::generate_possible_move_to_adjanced(&board, target_position)
+            {
+                self.combat_entities[self.currently_moving].move_to(move_to_adjanced);
+                actions_really_taken.push(Outcome::Moved(move_to_adjanced.0, move_to_adjanced.1));
+            } else {
                 return vec![Outcome::IllegalMove];
-            }
-            self.combat_entities[self.currently_moving].move_to(possible_moves_to_adjanced[0]);
-            actions_really_taken.push(Outcome::Moved(
-                possible_moves_to_adjanced[0].0,
-                possible_moves_to_adjanced[0].1,
-            ));
+            };
+
             // attack code
             let mut attacker = self.combat_entities[self.currently_moving].clone();
             let mut is_still_alive = true;
@@ -135,6 +140,40 @@ impl FightEngine {
         }
 
         actions_really_taken
+    }
+
+    fn generate_possible_move_to_adjanced(
+        board: &Board,
+        target_position: (u32, u32),
+    ) -> Option<(u32, u32)> {
+        // Indexes of tiles if move is possible
+        // 0 1 2
+        // 3 # 4
+        // 5 6 7
+        let mut possible_moves_to_adjanced: Vec<(u32, u32)> = Vec::new();
+        for x in -1..2 {
+            for y in -1..2 {
+                if x == 0 && y == 0 {
+                    continue;
+                }
+                let pos = (
+                    (target_position.0 as i64)
+                        .checked_add(x)
+                        .unwrap_or(target_position.0 as i64) as u32,
+                    (target_position.1 as i64)
+                        .checked_add(y)
+                        .unwrap_or(target_position.1 as i64) as u32,
+                );
+                if board.is_move_possible(pos) {
+                    possible_moves_to_adjanced.push(pos);
+                }
+            }
+        }
+        if possible_moves_to_adjanced.is_empty() {
+            return None;
+        }
+
+        Some(possible_moves_to_adjanced[0])
     }
 
     fn player_ranged_attack(&mut self, target_position: (u32, u32)) -> Vec<Outcome> {

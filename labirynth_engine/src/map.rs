@@ -40,6 +40,10 @@ impl Map {
         Outcome::EnteredLabirynth
     }
 
+    pub fn can_exit_labirynth(&self) -> bool {
+        self.team_position == self.start_position
+    }
+
     pub fn move_team(&mut self, dir: Direction) -> Vec<Outcome> {
         if !self.is_move_possible(dir) {
             return vec![Outcome::IllegalMove];

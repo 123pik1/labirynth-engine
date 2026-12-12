@@ -1,4 +1,8 @@
-use shared::{Command, Difficulty, Outcome, SceneView};
+use shared::{
+    Command, Difficulty,
+    Outcome::{self, ExitedLabirynth},
+    SceneView,
+};
 
 use crate::map::Map;
 
@@ -32,6 +36,8 @@ impl LabirynthEngine {
                 self.current_map_id = map_id;
                 vec![map.enter_labirynth()]
             }
+            Command::ExitLabirynth => vec![self.exit_labirynth()],
+
             _ => vec![Outcome::CommandUknown],
         }
     }
@@ -43,6 +49,15 @@ impl LabirynthEngine {
             width: curr_map.width,
             height: curr_map.height,
             player_pos: (curr_map.team_position.x, curr_map.team_position.y),
+        }
+    }
+
+    fn exit_labirynth(&mut self) -> Outcome {
+        let curr_map = &self.maps[self.current_map_id];
+        if curr_map.can_exit_labirynth() {
+            ExitedLabirynth
+        } else {
+            Outcome::IllegalMove
         }
     }
 }
